@@ -1,0 +1,6 @@
+/.local-preview/
+/.build/
+/DerivedData/
+xcuserdata/
+.DS_Store
+*.xcuserstate

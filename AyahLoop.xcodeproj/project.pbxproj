@@ -1,0 +1,553 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AE4700000000000000000001 /* Readings.json in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000001 /* Readings.json */; };
+		AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000002 /* AmiriQuran-Regular.ttf */; };
+		AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000003 /* AmiriQuran-OFL.txt */; };
+		AE4700000000000000000004 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000004 /* Reading.swift */; };
+		AE4700000000000000000005 /* AyahReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000005 /* AyahReader.swift */; };
+		09BD1F70FE8169D7ECBFF0A7 /* RecitationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B72699F30589FB462F4CD1 /* RecitationTests.swift */; };
+		141E29E950DD661A8CFE01F7 /* Recitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3DEC9AE1DBC481F9247605 /* Recitation.swift */; };
+		1B728E56DCD375F92A399CA2 /* 4.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 36F379EC8BB40DEB216089D4 /* 4.mp3 */; };
+		1BC1B21657B56ECE22F52644 /* 6223.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 174E8A0DF0CF84BDEF45A118 /* 6223.mp3 */; };
+		1DCC72B812DB3F53299D5763 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D623C6351088E1DE2C9FAA99 /* PlayerView.swift */; };
+		1DF155283CAB701F57762837 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 71D1EBBA22B308179CCB67E5 /* Assets.xcassets */; };
+		3C725706D37ED202F3F3CCD9 /* 6222.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C23FEB66814138A7CA771CAA /* 6222.mp3 */; };
+		52C6E618C79EEA18BFBEA076 /* 6228.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 74F622D0FDC408E111A77A27 /* 6228.mp3 */; };
+		72384CA8FDE2C67BBF8BC92B /* 6234.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 636254534603711B6F1FFA4E /* 6234.mp3 */; };
+		758966262DA94D1431E29354 /* 5.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 8FBB1B47C94222F5B5DA5789 /* 5.mp3 */; };
+		77A4100C54B061FF3FC52441 /* 3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 20893A45DB84AEE07CA038AD /* 3.mp3 */; };
+		81F051FAAE63DCC1DF8A8FFD /* 6.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = DFB5B70437437D864961A56A /* 6.mp3 */; };
+		88034CFD1EFAB0B797B49907 /* 6224.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 195CD21E4AAEBD4C1216EEFA /* 6224.mp3 */; };
+		8CBFC37B889682805DBF4271 /* 2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 28045F1282B99CE5F7CA61E2 /* 2.mp3 */; };
+		8FC602436F5B48D1647B0B79 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */; };
+		9111432BFCF8DC96BDCBFDDF /* 7.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 410A5DA2FFC1699ABAF8B091 /* 7.mp3 */; };
+		97F43778924E3E8E7C89BA72 /* Cover.png in Resources */ = {isa = PBXBuildFile; fileRef = 6164DE2EEA75806535D73899 /* Cover.png */; };
+		AA01E3E75A521B37E1E74D22 /* RecitationPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D8240813786453D16C3CA9 /* RecitationPlayer.swift */; };
+		AE7568556622F32D421BC241 /* 6236.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 22DBF1F7B0CF8ED7636B3E40 /* 6236.mp3 */; };
+		BD5816343C17192E6A33350D /* 6235.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0CEFB52F741FFF214E27C230 /* 6235.mp3 */; };
+		BFAE354B1BE180C8F50F51D7 /* 6229.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 775701FD0319BDEF2429A309 /* 6229.mp3 */; };
+		C4C768CA94BEBBE5989039C5 /* 6230.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = B07915C5481A2392ADA8C4EA /* 6230.mp3 */; };
+		C542884335A9EA44E63DE937 /* 1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AF68C8E527530FFED4A19970 /* 1.mp3 */; };
+		C9D7942CDD7175E7B307C87D /* 6233.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6AA968D8200B271B28DFCF8D /* 6233.mp3 */; };
+		D51DCBC288A811F2886AFE7C /* 6227.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 93E48821B88CE7680D501024 /* 6227.mp3 */; };
+		E358707DBEA7D45B372FDF8E /* 6232.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 79F471F7AB4DB9E596C1F6A8 /* 6232.mp3 */; };
+		EC7519E6A2857C5E5D8A0E87 /* 6225.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 03E65E8EDDC531F2138E68B2 /* 6225.mp3 */; };
+		F642CEBC4CBFDEE74E44CF98 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 86F66F2B68DF123C0B1EE6B6 /* PrivacyInfo.xcprivacy */; };
+		F7909648D9B50E39E7F61EAF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902A650ACF8CCCF85315A9D3 /* AppDelegate.swift */; };
+		FD03AF46F3CDCCDBCB44D343 /* 6231.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 8632429CE3004A23BF0A788E /* 6231.mp3 */; };
+		FD71927B132B3EBDBA648300 /* 6226.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0D22AF2732CBC1A7F0DD85E0 /* 6226.mp3 */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A04F4C71C5677E11A7684F39 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D570582E375F692D59E59819 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EF537C7269BEC7FE8B099395;
+			remoteInfo = AyahLoop;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AE4800000000000000000001 /* Readings.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Readings.json; sourceTree = "<group>"; };
+		AE4800000000000000000002 /* AmiriQuran-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AmiriQuran-Regular.ttf"; sourceTree = "<group>"; };
+		AE4800000000000000000003 /* AmiriQuran-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "AmiriQuran-OFL.txt"; sourceTree = "<group>"; };
+		AE4800000000000000000004 /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
+		AE4800000000000000000005 /* AyahReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AyahReader.swift; sourceTree = "<group>"; };
+		03E65E8EDDC531F2138E68B2 /* 6225.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6225.mp3; sourceTree = "<group>"; };
+		0CEFB52F741FFF214E27C230 /* 6235.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6235.mp3; sourceTree = "<group>"; };
+		0D22AF2732CBC1A7F0DD85E0 /* 6226.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6226.mp3; sourceTree = "<group>"; };
+		0D3DEC9AE1DBC481F9247605 /* Recitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recitation.swift; sourceTree = "<group>"; };
+		174E8A0DF0CF84BDEF45A118 /* 6223.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6223.mp3; sourceTree = "<group>"; };
+		195CD21E4AAEBD4C1216EEFA /* 6224.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6224.mp3; sourceTree = "<group>"; };
+		1FF7F279D4A757F55B0B6F4D /* AyahLoop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AyahLoop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		20893A45DB84AEE07CA038AD /* 3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 3.mp3; sourceTree = "<group>"; };
+		22DBF1F7B0CF8ED7636B3E40 /* 6236.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6236.mp3; sourceTree = "<group>"; };
+		23BCFD23A17AD0CD9527200C /* AyahLoop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AyahLoop.entitlements; sourceTree = "<group>"; };
+		28045F1282B99CE5F7CA61E2 /* 2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 2.mp3; sourceTree = "<group>"; };
+		36F379EC8BB40DEB216089D4 /* 4.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 4.mp3; sourceTree = "<group>"; };
+		3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		410A5DA2FFC1699ABAF8B091 /* 7.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 7.mp3; sourceTree = "<group>"; };
+		6164DE2EEA75806535D73899 /* Cover.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Cover.png; sourceTree = "<group>"; };
+		636254534603711B6F1FFA4E /* 6234.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6234.mp3; sourceTree = "<group>"; };
+		6AA968D8200B271B28DFCF8D /* 6233.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6233.mp3; sourceTree = "<group>"; };
+		71D1EBBA22B308179CCB67E5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		74F622D0FDC408E111A77A27 /* 6228.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6228.mp3; sourceTree = "<group>"; };
+		775701FD0319BDEF2429A309 /* 6229.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6229.mp3; sourceTree = "<group>"; };
+		79F471F7AB4DB9E596C1F6A8 /* 6232.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6232.mp3; sourceTree = "<group>"; };
+		8632429CE3004A23BF0A788E /* 6231.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6231.mp3; sourceTree = "<group>"; };
+		86F66F2B68DF123C0B1EE6B6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		8FBB1B47C94222F5B5DA5789 /* 5.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 5.mp3; sourceTree = "<group>"; };
+		902A650ACF8CCCF85315A9D3 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		93E48821B88CE7680D501024 /* 6227.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6227.mp3; sourceTree = "<group>"; };
+		AF68C8E527530FFED4A19970 /* 1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 1.mp3; sourceTree = "<group>"; };
+		B07915C5481A2392ADA8C4EA /* 6230.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6230.mp3; sourceTree = "<group>"; };
+		C23FEB66814138A7CA771CAA /* 6222.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6222.mp3; sourceTree = "<group>"; };
+		D4B72699F30589FB462F4CD1 /* RecitationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationTests.swift; sourceTree = "<group>"; };
+		D623C6351088E1DE2C9FAA99 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		DD41B5E5EF0D1F83A1DD7822 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DFB5B70437437D864961A56A /* 6.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6.mp3; sourceTree = "<group>"; };
+		E0D8240813786453D16C3CA9 /* RecitationPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationPlayer.swift; sourceTree = "<group>"; };
+		F865C25851A22E70DF6C6781 /* AyahLoopTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AyahLoopTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1BEAC68D9C46B29623F76029 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				AF68C8E527530FFED4A19970 /* 1.mp3 */,
+				28045F1282B99CE5F7CA61E2 /* 2.mp3 */,
+				20893A45DB84AEE07CA038AD /* 3.mp3 */,
+				36F379EC8BB40DEB216089D4 /* 4.mp3 */,
+				8FBB1B47C94222F5B5DA5789 /* 5.mp3 */,
+				DFB5B70437437D864961A56A /* 6.mp3 */,
+				410A5DA2FFC1699ABAF8B091 /* 7.mp3 */,
+				C23FEB66814138A7CA771CAA /* 6222.mp3 */,
+				174E8A0DF0CF84BDEF45A118 /* 6223.mp3 */,
+				195CD21E4AAEBD4C1216EEFA /* 6224.mp3 */,
+				03E65E8EDDC531F2138E68B2 /* 6225.mp3 */,
+				0D22AF2732CBC1A7F0DD85E0 /* 6226.mp3 */,
+				93E48821B88CE7680D501024 /* 6227.mp3 */,
+				74F622D0FDC408E111A77A27 /* 6228.mp3 */,
+				775701FD0319BDEF2429A309 /* 6229.mp3 */,
+				B07915C5481A2392ADA8C4EA /* 6230.mp3 */,
+				8632429CE3004A23BF0A788E /* 6231.mp3 */,
+				79F471F7AB4DB9E596C1F6A8 /* 6232.mp3 */,
+				6AA968D8200B271B28DFCF8D /* 6233.mp3 */,
+				636254534603711B6F1FFA4E /* 6234.mp3 */,
+				0CEFB52F741FFF214E27C230 /* 6235.mp3 */,
+				22DBF1F7B0CF8ED7636B3E40 /* 6236.mp3 */,
+			);
+			name = Audio;
+			path = Preview/Audio;
+			sourceTree = "<group>";
+		};
+		348266BFCDE23895DDE6568C = {
+			isa = PBXGroup;
+			children = (
+				1BEAC68D9C46B29623F76029 /* Audio */,
+				72F05D2E3FD65D9E6AA2DB51 /* AyahLoop */,
+				53143C6DF4F0EE5EA623FE63 /* AyahLoopTests */,
+				EFE2A584ADFF755DBD707DDF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		53143C6DF4F0EE5EA623FE63 /* AyahLoopTests */ = {
+			isa = PBXGroup;
+			children = (
+				D4B72699F30589FB462F4CD1 /* RecitationTests.swift */,
+			);
+			path = AyahLoopTests;
+			sourceTree = "<group>";
+		};
+		72F05D2E3FD65D9E6AA2DB51 /* AyahLoop */ = {
+			isa = PBXGroup;
+			children = (
+				AE4800000000000000000001 /* Readings.json */,
+				AE4800000000000000000002 /* AmiriQuran-Regular.ttf */,
+				AE4800000000000000000003 /* AmiriQuran-OFL.txt */,
+				AE4800000000000000000004 /* Reading.swift */,
+				AE4800000000000000000005 /* AyahReader.swift */,
+				902A650ACF8CCCF85315A9D3 /* AppDelegate.swift */,
+				71D1EBBA22B308179CCB67E5 /* Assets.xcassets */,
+				23BCFD23A17AD0CD9527200C /* AyahLoop.entitlements */,
+				3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */,
+				6164DE2EEA75806535D73899 /* Cover.png */,
+				DD41B5E5EF0D1F83A1DD7822 /* Info.plist */,
+				D623C6351088E1DE2C9FAA99 /* PlayerView.swift */,
+				86F66F2B68DF123C0B1EE6B6 /* PrivacyInfo.xcprivacy */,
+				0D3DEC9AE1DBC481F9247605 /* Recitation.swift */,
+				E0D8240813786453D16C3CA9 /* RecitationPlayer.swift */,
+			);
+			path = AyahLoop;
+			sourceTree = "<group>";
+		};
+		EFE2A584ADFF755DBD707DDF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1FF7F279D4A757F55B0B6F4D /* AyahLoop.app */,
+				F865C25851A22E70DF6C6781 /* AyahLoopTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8E87BA3B2DDB741FEC637F9C /* AyahLoopTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A78AA0E7A573F8365156E4E /* Build configuration list for PBXNativeTarget "AyahLoopTests" */;
+			buildPhases = (
+				4BE76FB29D281EDDCD947E79 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8508150425EC0452B429574B /* PBXTargetDependency */,
+			);
+			name = AyahLoopTests;
+			packageProductDependencies = (
+			);
+			productName = AyahLoopTests;
+			productReference = F865C25851A22E70DF6C6781 /* AyahLoopTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		EF537C7269BEC7FE8B099395 /* AyahLoop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9297ED616F99C8FBA731F14C /* Build configuration list for PBXNativeTarget "AyahLoop" */;
+			buildPhases = (
+				652F1EB44AC60065EC57F512 /* Sources */,
+				D4044A5EE7EA3E55F270C579 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AyahLoop;
+			packageProductDependencies = (
+			);
+			productName = AyahLoop;
+			productReference = 1FF7F279D4A757F55B0B6F4D /* AyahLoop.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D570582E375F692D59E59819 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+			};
+			buildConfigurationList = A4C31ACD50041E03C517BA6E /* Build configuration list for PBXProject "AyahLoop" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 348266BFCDE23895DDE6568C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EFE2A584ADFF755DBD707DDF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EF537C7269BEC7FE8B099395 /* AyahLoop */,
+				8E87BA3B2DDB741FEC637F9C /* AyahLoopTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D4044A5EE7EA3E55F270C579 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE4700000000000000000001 /* Readings.json in Resources */,
+				AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */,
+				AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */,
+				C542884335A9EA44E63DE937 /* 1.mp3 in Resources */,
+				8CBFC37B889682805DBF4271 /* 2.mp3 in Resources */,
+				77A4100C54B061FF3FC52441 /* 3.mp3 in Resources */,
+				1B728E56DCD375F92A399CA2 /* 4.mp3 in Resources */,
+				758966262DA94D1431E29354 /* 5.mp3 in Resources */,
+				81F051FAAE63DCC1DF8A8FFD /* 6.mp3 in Resources */,
+				3C725706D37ED202F3F3CCD9 /* 6222.mp3 in Resources */,
+				1BC1B21657B56ECE22F52644 /* 6223.mp3 in Resources */,
+				88034CFD1EFAB0B797B49907 /* 6224.mp3 in Resources */,
+				EC7519E6A2857C5E5D8A0E87 /* 6225.mp3 in Resources */,
+				FD71927B132B3EBDBA648300 /* 6226.mp3 in Resources */,
+				D51DCBC288A811F2886AFE7C /* 6227.mp3 in Resources */,
+				52C6E618C79EEA18BFBEA076 /* 6228.mp3 in Resources */,
+				BFAE354B1BE180C8F50F51D7 /* 6229.mp3 in Resources */,
+				C4C768CA94BEBBE5989039C5 /* 6230.mp3 in Resources */,
+				FD03AF46F3CDCCDBCB44D343 /* 6231.mp3 in Resources */,
+				E358707DBEA7D45B372FDF8E /* 6232.mp3 in Resources */,
+				C9D7942CDD7175E7B307C87D /* 6233.mp3 in Resources */,
+				72384CA8FDE2C67BBF8BC92B /* 6234.mp3 in Resources */,
+				BD5816343C17192E6A33350D /* 6235.mp3 in Resources */,
+				AE7568556622F32D421BC241 /* 6236.mp3 in Resources */,
+				9111432BFCF8DC96BDCBFDDF /* 7.mp3 in Resources */,
+				1DF155283CAB701F57762837 /* Assets.xcassets in Resources */,
+				97F43778924E3E8E7C89BA72 /* Cover.png in Resources */,
+				F642CEBC4CBFDEE74E44CF98 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4BE76FB29D281EDDCD947E79 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				09BD1F70FE8169D7ECBFF0A7 /* RecitationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		652F1EB44AC60065EC57F512 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE4700000000000000000004 /* Reading.swift in Sources */,
+				AE4700000000000000000005 /* AyahReader.swift in Sources */,
+				F7909648D9B50E39E7F61EAF /* AppDelegate.swift in Sources */,
+				8FC602436F5B48D1647B0B79 /* CarPlaySceneDelegate.swift in Sources */,
+				1DCC72B812DB3F53299D5763 /* PlayerView.swift in Sources */,
+				141E29E950DD661A8CFE01F7 /* Recitation.swift in Sources */,
+				AA01E3E75A521B37E1E74D22 /* RecitationPlayer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8508150425EC0452B429574B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EF537C7269BEC7FE8B099395 /* AyahLoop */;
+			targetProxy = A04F4C71C5677E11A7684F39 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		025C1CD9CA13AA0098887754 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AyahLoop/AyahLoop.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = Z247Q743VR;
+				INFOPLIST_FILE = AyahLoop/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.AyahLoop;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		72334984535E866448FC5F31 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.AyahLoopTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AyahLoop.app/AyahLoop";
+			};
+			name = Release;
+		};
+		BDBAA03323029CF816CD8AC6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C27A2709A7F317C63AE5B16D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AyahLoop/AyahLoop.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = Z247Q743VR;
+				INFOPLIST_FILE = AyahLoop/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.AyahLoop;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		D51B4ECEA80D2218F8A43463 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.AyahLoopTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AyahLoop.app/AyahLoop";
+			};
+			name = Debug;
+		};
+		DDA89D1C9C9A0101CCB33AD7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6A78AA0E7A573F8365156E4E /* Build configuration list for PBXNativeTarget "AyahLoopTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D51B4ECEA80D2218F8A43463 /* Debug */,
+				72334984535E866448FC5F31 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9297ED616F99C8FBA731F14C /* Build configuration list for PBXNativeTarget "AyahLoop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				025C1CD9CA13AA0098887754 /* Debug */,
+				C27A2709A7F317C63AE5B16D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A4C31ACD50041E03C517BA6E /* Build configuration list for PBXProject "AyahLoop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BDBAA03323029CF816CD8AC6 /* Debug */,
+				DDA89D1C9C9A0101CCB33AD7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D570582E375F692D59E59819 /* Project object */;
+}
