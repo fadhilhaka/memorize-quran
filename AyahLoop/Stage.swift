@@ -434,11 +434,14 @@ final class Stage {
         c.drawLayer { layer in
             Ornament.rosette(layer, center: center, radius: diameter / 2, theme: theme)
             let digits = String(ayah + 1).map { String(UnicodeScalar(0x660 + UInt32($0.wholeNumberValue!))!) }.map { InkFont.quran.word($0) }
-            let size = diameter * (ayah > 98 ? 0.46 : ayah > 8 ? 0.56 : 0.66)
-            var left = center.x - digits.reduce(0) { $0 + $1.width } * size / 2
+            // Set close by the ink of the digits, so that three of them fit inside the ring as well.
+            let gap = 0.095, width = digits.reduce(0) { $0 + $1.box.width } + CGFloat(digits.count - 1) * gap
+            let size = min(diameter * (ayah > 8 ? 0.6 : 0.66), diameter * 0.73 * (digits.count > 2 ? 0.8 : 0.78) / width)
+            let baseline = center.y - (digits.map(\.box.minY).min()! + digits.map(\.box.maxY).max()!) / 2 * size
+            var left = center.x - width * size / 2
             for digit in digits {
-                digit.fill(layer, left: left, baseline: digits.count > 1 ? center.y + size * 0.29 : center.y - digit.box.midY * size, size: size, with: .color(theme.ink.color))
-                left += digit.width * size
+                digit.fill(layer, left: left - digit.box.minX * size, baseline: baseline, size: size, with: .color(theme.ink.color))
+                left += (digit.box.width + gap) * size
             }
         }
     }
@@ -454,10 +457,14 @@ final class Stage {
             let mark = layout.marks[moment.ayah - 1]
             if let old = lines[mark.line] { lines[mark.line] = (old.from, mark.center + mark.diameter / 2, old.y) }
         }
-        for line in lines.values {
-            let y = base + line.y, box = CGRect(x: right - line.to - 3.5, y: y - layout.size * 1.22, width: line.to - line.from + 7, height: layout.size * 1.86)
-            context.fill(Path(roundedRect: box, cornerRadius: 8), with: .color(theme.leaf.color.opacity((theme.isDark ? 0.17 : 0.23) * strength * wash.value * pageEdge(y))))
+        let rows = lines.sorted { $0.key < $1.key }.map { _, line in
+            CGRect(x: right - line.to - 3.5, y: base + line.y - layout.size * 1.22, width: line.to - line.from + 7, height: layout.size * 1.86)
         }
+        guard let first = rows.first?.minY, let end = rows.last?.maxY else { return }
+        let full = (theme.isDark ? 0.17 : 0.23) * strength * wash.value
+        let stops = [first, top - 40, top - 6, size.height - bottom - 30, size.height - bottom + 40, end].filter { $0 >= first && $0 <= end }.sorted()
+        let gradient = Gradient(stops: stops.map { .init(color: theme.leaf.color.opacity(full * pageEdge($0)), location: ($0 - first) / (end - first)) })
+        context.fill(Path(passage: rows, radius: 8), with: .linearGradient(gradient, startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
     }
 
     private func basmalah(_ context: GraphicsContext, _ text: SurahText, _ y: CGFloat, _ strength: Double) {
@@ -489,6 +496,43 @@ final class Stage {
         let image = renderer.uiImage.map { Image(uiImage: $0) } ?? Image(systemName: "book")
         panels[surah] = image
         return image
+    }
+}
+
+private extension Path {
+    /// The lines of a passage as one shape: each reaches down to the next, and the corners in between are cut in.
+    init(passage rows: [CGRect], radius: CGFloat) {
+        self.init()
+        var group: [CGRect] = []
+        for row in rows {
+            var row = row
+            if let last = group.last {
+                if min(last.maxX, row.maxX) - max(last.minX, row.minX) < 24 { addRounded(group, radius); group = [] }
+                else {
+                    let middle = (last.maxY + row.minY) / 2
+                    group[group.count - 1].size.height = middle - last.minY
+                    row = CGRect(x: row.minX, y: middle, width: row.width, height: row.maxY - middle)
+                }
+            }
+            group.append(row)
+        }
+        addRounded(group, radius)
+    }
+
+    private mutating func addRounded(_ rows: [CGRect], _ radius: CGFloat) {
+        let all = rows.flatMap { [CGPoint(x: $0.maxX, y: $0.minY), CGPoint(x: $0.maxX, y: $0.maxY)] }
+            + rows.reversed().flatMap { [CGPoint(x: $0.minX, y: $0.maxY), CGPoint(x: $0.minX, y: $0.minY)] }
+        let n = all.count
+        let p = all.indices.filter { !(abs(all[($0 + n - 1) % n].x - all[$0].x) < 0.01 && abs(all[($0 + 1) % n].x - all[$0].x) < 0.01) }.map { all[$0] }
+        guard p.count > 2 else { return }
+        func middle(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+        func half(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) / 2 }
+        move(to: middle(p[p.count - 1], p[0]))
+        for i in p.indices {
+            let before = p[(i + p.count - 1) % p.count], corner = p[i], after = p[(i + 1) % p.count]
+            addArc(tangent1End: corner, tangent2End: middle(corner, after), radius: min(radius, half(before, corner), half(corner, after)))
+        }
+        closeSubpath()
     }
 }
 
