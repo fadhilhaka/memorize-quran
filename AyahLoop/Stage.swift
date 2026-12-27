@@ -528,7 +528,7 @@ final class Stage {
         }
         guard let first = rows.first?.box.minY, let end = rows.last?.box.maxY else { return }
         let tone = theme.isDark ? Tone(0x2B4C88) : theme.leaf, full = (theme.isDark ? 0.5 : 0.24) * strength
-        let stops = rows.flatMap { row in
+        let stops = rows.flatMap { row -> [Gradient.Stop] in
             [row.box.minY, row.box.maxY].map { Gradient.Stop(color: tone.color.opacity(full * row.part), location: clamp(($0 - first) / (end - first))) }
         }
         context.fill(Path(passage: rows.map(\.box), radius: 8), with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
