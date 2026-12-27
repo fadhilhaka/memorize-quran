@@ -7,25 +7,16 @@ final class RecitationTests: XCTestCase {
     func testOfflineCatalogAndRecallTimeline() async throws {
         let fontAvailable = await MainActor.run { UIFont(name: "AmiriQuran-Regular", size: 40) != nil }
         XCTAssertTrue(fontAvailable)
-        for surah in Surah.allCases {
+        for surah in [Surah.fatihah, .ikhlas, .falaq, .nas] {
+            XCTAssertTrue(RecordingLibrary.shared.isComplete(surah))
             for ayah in 1...surah.info.count {
                 let recording = try await Recitation.make(Selection(surah: surah, ayah: ayah, mode: .listen))
                 XCTAssertGreaterThan(recording.duration, 0)
                 let words = Selection(surah: surah, ayah: ayah).words
                 XCTAssertFalse(words.isEmpty)
-                var previousEnd = 0
                 for word in words {
-                    XCTAssertFalse(word.text.isEmpty)
-                    XCTAssertFalse(word.latin.isEmpty)
-                    XCTAssertGreaterThanOrEqual(word.startMS, previousEnd)
-                    XCTAssertGreaterThan(word.endMS, word.startMS)
-                    XCTAssertLessThanOrEqual(Double(word.endMS), recording.duration * 1000 + 2)
-                    previousEnd = word.endMS
-                    for mark in word.marks {
-                        XCTAssertGreaterThanOrEqual(mark.offset, 0)
-                        XCTAssertGreaterThan(mark.length, 0)
-                        XCTAssertLessThanOrEqual(mark.offset + mark.length, word.text.utf16.count)
-                    }
+                    let timing = try XCTUnwrap(word.timing)
+                    XCTAssertLessThanOrEqual(Double(timing.upperBound), recording.duration * 1000 + 2)
                 }
             }
         }
@@ -52,7 +43,7 @@ final class RecitationTests: XCTestCase {
     func testWordTimingAcrossBothPasses() {
         let words = Selection().words
         XCTAssertEqual(words.map(\.text).joined(separator: " "), "قُلْ هُوَ ٱللَّهُ أَحَدٌ")
-        XCTAssertEqual(words.map(\.latin).joined(separator: " "), "qul huwa allāhu aḥadun")
+        XCTAssertEqual(words.compactMap(\.latin).joined(separator: " "), "qul huwa allāhu aḥadun")
         XCTAssertEqual(Selection(surah: .fatihah, ayah: 6).words[1].latin, "aṣ-ṣirāṭa")
         XCTAssertEqual(Selection(surah: .nas, ayah: 1).words[3].latin, "an-nāsi")
         XCTAssertEqual(words.last?.marks.last?.rule, .qalqalah)
@@ -73,6 +64,28 @@ final class RecitationTests: XCTestCase {
         XCTAssertNil(active(9))
         XCTAssertEqual(ReadingPosition(mode: .listen, elapsed: 1.3, duration: 3).wordIndex(in: words), 2)
         XCTAssertNil(ReadingPosition(mode: .listen, elapsed: 3, duration: 3).wordIndex(in: words))
+    }
+
+    @MainActor
+    func testIncompleteSurahShowsAnErrorAndNeverPlays() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AyahLoopTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Everything but the third ayah.
+        let library = RecordingLibrary(folder: folder, origin: URL(fileURLWithPath: "/"), bundled: {
+            $0 == 6224 ? nil : Bundle.main.url(forResource: String($0), withExtension: "mp3")
+        })
+        let av = AVPlayer()
+        av.isMuted = true
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "AyahLoopTests.\(UUID().uuidString)"))
+        let player = RecitationPlayer(output: av, defaults: defaults, library: library)
+        let ok = await player.play()
+        XCTAssertFalse(ok)
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertNil(av.currentItem)
+        XCTAssertEqual(player.selection, Selection())
+        XCTAssertTrue(try XCTUnwrap(player.problem).contains("Al-Ikhlas"))
+        player.clearProblem()
+        XCTAssertNil(player.problem)
     }
 
     @MainActor

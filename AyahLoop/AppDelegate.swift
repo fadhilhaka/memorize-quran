@@ -15,7 +15,7 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: PlayerView(player: .shared))
+        window.rootViewController = UIHostingController(rootView: PlayerView(player: .shared, downloads: .shared))
         self.window = window
         window.makeKeyAndVisible()
     }

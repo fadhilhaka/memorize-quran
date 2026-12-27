@@ -13,7 +13,10 @@ targets:
     platform: iOS
     sources:
       - path: AyahLoop
-        excludes: [Info.plist, AyahLoop.entitlements]
+        excludes: [Info.plist, AyahLoop.entitlements, Readings]
+      - path: AyahLoop/Readings
+        type: folder
+        buildPhase: resources
       - path: Preview/Audio
         buildPhase: resources
     settings:

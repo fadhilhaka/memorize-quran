@@ -7,11 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AE4700000000000000000001 /* Readings.json in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000001 /* Readings.json */; };
+		AE4700000000000000000001 /* Readings in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000001 /* Readings */; };
 		AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000002 /* AmiriQuran-Regular.ttf */; };
 		AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000003 /* AmiriQuran-OFL.txt */; };
 		AE4700000000000000000004 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000004 /* Reading.swift */; };
 		AE4700000000000000000005 /* AyahReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000005 /* AyahReader.swift */; };
+		AE4700000000000000000006 /* Surah.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000006 /* Surah.swift */; };
+		AE4700000000000000000007 /* SurahCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000007 /* SurahCatalog.swift */; };
+		AE4700000000000000000008 /* RecordingLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000008 /* RecordingLibrary.swift */; };
+		AE4700000000000000000009 /* SurahDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000009 /* SurahDownloads.swift */; };
+		AE470000000000000000000A /* SurahPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000000A /* SurahPicker.swift */; };
+		AE470000000000000000000B /* CarList.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000000B /* CarList.swift */; };
+		AE470000000000000000000C /* QuranDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000000C /* QuranDataTests.swift */; };
 		09BD1F70FE8169D7ECBFF0A7 /* RecitationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B72699F30589FB462F4CD1 /* RecitationTests.swift */; };
 		141E29E950DD661A8CFE01F7 /* Recitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3DEC9AE1DBC481F9247605 /* Recitation.swift */; };
 		1B728E56DCD375F92A399CA2 /* 4.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 36F379EC8BB40DEB216089D4 /* 4.mp3 */; };
@@ -56,11 +63,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		AE4800000000000000000001 /* Readings.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Readings.json; sourceTree = "<group>"; };
+		AE4800000000000000000001 /* Readings */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Readings; sourceTree = "<group>"; };
 		AE4800000000000000000002 /* AmiriQuran-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AmiriQuran-Regular.ttf"; sourceTree = "<group>"; };
 		AE4800000000000000000003 /* AmiriQuran-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "AmiriQuran-OFL.txt"; sourceTree = "<group>"; };
 		AE4800000000000000000004 /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
 		AE4800000000000000000005 /* AyahReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AyahReader.swift; sourceTree = "<group>"; };
+		AE4800000000000000000006 /* Surah.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surah.swift; sourceTree = "<group>"; };
+		AE4800000000000000000007 /* SurahCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurahCatalog.swift; sourceTree = "<group>"; };
+		AE4800000000000000000008 /* RecordingLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingLibrary.swift; sourceTree = "<group>"; };
+		AE4800000000000000000009 /* SurahDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurahDownloads.swift; sourceTree = "<group>"; };
+		AE480000000000000000000A /* SurahPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurahPicker.swift; sourceTree = "<group>"; };
+		AE480000000000000000000B /* CarList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarList.swift; sourceTree = "<group>"; };
+		AE480000000000000000000C /* QuranDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranDataTests.swift; sourceTree = "<group>"; };
 		03E65E8EDDC531F2138E68B2 /* 6225.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6225.mp3; sourceTree = "<group>"; };
 		0CEFB52F741FFF214E27C230 /* 6235.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6235.mp3; sourceTree = "<group>"; };
 		0D22AF2732CBC1A7F0DD85E0 /* 6226.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6226.mp3; sourceTree = "<group>"; };
@@ -143,6 +157,7 @@
 			isa = PBXGroup;
 			children = (
 				D4B72699F30589FB462F4CD1 /* RecitationTests.swift */,
+				AE480000000000000000000C /* QuranDataTests.swift */,
 			);
 			path = AyahLoopTests;
 			sourceTree = "<group>";
@@ -150,11 +165,17 @@
 		72F05D2E3FD65D9E6AA2DB51 /* AyahLoop */ = {
 			isa = PBXGroup;
 			children = (
-				AE4800000000000000000001 /* Readings.json */,
+				AE4800000000000000000001 /* Readings */,
 				AE4800000000000000000002 /* AmiriQuran-Regular.ttf */,
 				AE4800000000000000000003 /* AmiriQuran-OFL.txt */,
 				AE4800000000000000000004 /* Reading.swift */,
 				AE4800000000000000000005 /* AyahReader.swift */,
+				AE4800000000000000000006 /* Surah.swift */,
+				AE4800000000000000000007 /* SurahCatalog.swift */,
+				AE4800000000000000000008 /* RecordingLibrary.swift */,
+				AE4800000000000000000009 /* SurahDownloads.swift */,
+				AE480000000000000000000A /* SurahPicker.swift */,
+				AE480000000000000000000B /* CarList.swift */,
 				902A650ACF8CCCF85315A9D3 /* AppDelegate.swift */,
 				71D1EBBA22B308179CCB67E5 /* Assets.xcassets */,
 				23BCFD23A17AD0CD9527200C /* AyahLoop.entitlements */,
@@ -251,7 +272,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AE4700000000000000000001 /* Readings.json in Resources */,
+				AE4700000000000000000001 /* Readings in Resources */,
 				AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */,
 				AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */,
 				C542884335A9EA44E63DE937 /* 1.mp3 in Resources */,
@@ -290,6 +311,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				09BD1F70FE8169D7ECBFF0A7 /* RecitationTests.swift in Sources */,
+				AE470000000000000000000C /* QuranDataTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -299,6 +321,12 @@
 			files = (
 				AE4700000000000000000004 /* Reading.swift in Sources */,
 				AE4700000000000000000005 /* AyahReader.swift in Sources */,
+				AE4700000000000000000006 /* Surah.swift in Sources */,
+				AE4700000000000000000007 /* SurahCatalog.swift in Sources */,
+				AE4700000000000000000008 /* RecordingLibrary.swift in Sources */,
+				AE4700000000000000000009 /* SurahDownloads.swift in Sources */,
+				AE470000000000000000000A /* SurahPicker.swift in Sources */,
+				AE470000000000000000000B /* CarList.swift in Sources */,
 				F7909648D9B50E39E7F61EAF /* AppDelegate.swift in Sources */,
 				8FC602436F5B48D1647B0B79 /* CarPlaySceneDelegate.swift in Sources */,
 				1DCC72B812DB3F53299D5763 /* PlayerView.swift in Sources */,

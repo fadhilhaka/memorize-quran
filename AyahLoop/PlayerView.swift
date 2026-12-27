@@ -16,23 +16,31 @@ extension Color {
 
 struct PlayerView: View {
     private enum Sheet: Identifiable {
-        case surahs
+        case surahs, ayahs
         case tajwid(Selection)
         var id: String {
             switch self {
             case .surahs: return "surahs"
+            case .ayahs: return "ayahs"
             case .tajwid(let verse): return verse.title
             }
         }
     }
     @ObservedObject var player: RecitationPlayer
+    @ObservedObject var downloads: SurahDownloads
     @State private var sheet: Sheet?
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
     private var s: Selection { player.selection }
-    private var reading: Bool { player.hasStarted && !s.words.isEmpty }
+    private var isReady: Bool { downloads.ready.contains(s.surah) }
+    /// The four surahs inside the app open on the cover. The others open on their text, which can be read before the download.
+    private var reading: Bool { !s.words.isEmpty && (player.hasStarted || downloads.library.bundled(s.recording) == nil) }
+    /// Beside a long ayah the controls stay in view and the text scrolls along with the recitation.
+    private var pinned: Bool { reading && s.words.count > 12 && !dynamicType.isAccessibilitySize }
     private var accent: Color { scheme == .dark ? Color(red: 0.58, green: 0.86, blue: 0.75) : Color(red: 0.05, green: 0.34, blue: 0.29) }
     private var phase: String {
+        guard isReady else { return "Not downloaded" }
         guard player.isPlaying else { return player.progress > 0 ? "Paused" : "Ready" }
         switch player.readingPosition.phase {
         case .listen: return "Listening"
@@ -53,67 +61,43 @@ struct PlayerView: View {
             let gutter: CGFloat = proxy.size.width < 380 ? 17 : 22
             let width = min(460, max(1, proxy.size.width - 2 * gutter))
             let tight = proxy.size.height < 690
-            ScrollView {
-                VStack(spacing: 0) {
-                    if reading {
-                        Group {
-                            HStack(spacing: 10) {
-                                if let cover = CoverArt.image {
-                                    Image(uiImage: cover).resizable().scaledToFill()
-                                        .frame(width: 46, height: 46)
-                                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                                        .accessibilityHidden(true)
-                                }
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(s.surah.info.name).font(.system(.title2, design: .serif, weight: .semibold))
-                                    Text(Selection.reciter).font(.footnote).foregroundStyle(Color.playerSecondary)
-                                }
-                                Spacer(minLength: 0)
-                                surahButton
-                            }
-                            Spacer(minLength: 12)
-                            AyahReader(selection: s, current: player.readingPosition.wordIndex(in: s.words), width: width, compact: tight, player: player) {
-                                sheet = .tajwid($0)
-                            }.equatable()
-                            Spacer(minLength: 16)
+            let current = player.readingPosition.wordIndex(in: s.words)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 0).id("top")
+                        if reading {
+                            readerPage(width: width, tight: tight, current: current)
+                        } else {
+                            coverPage(width: width, height: proxy.size.height, tight: tight)
                         }
-                        .transition(.opacity)
-                    } else {
-                        Group {
-                            HStack {
-                                Text("Ayah Loop").font(.system(.title, design: .serif, weight: .bold))
-                                Spacer()
-                                surahButton
-                            }
-                            Spacer(minLength: 12)
-                            if let cover = CoverArt.image {
-                                Image(uiImage: cover)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(maxWidth: min(width, 352, max(170, proxy.size.height * (tight ? 0.40 : 0.44))))
-                                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                    .shadow(color: .black.opacity(0.16), radius: 14, y: 9)
-                                    .accessibilityHidden(true)
-                            }
-                            Spacer(minLength: 16)
-                            identity
-                            Spacer(minLength: 18)
-                        }
-                        .transition(.opacity)
+                        if !pinned { controls(tight) }
                     }
-                    VStack(spacing: tight ? 13 : 20) {
-                        progress
-                        transport
-                        modeControls
+                    .frame(width: width)
+                    .padding(.vertical, tight ? 10 : 16)
+                    .frame(maxWidth: .infinity, minHeight: pinned ? 0 : proxy.size.height)
+                    .animation(reducedMotion ? nil : .easeOut(duration: 0.16), value: reading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if pinned {
+                        controls(true)
+                            .frame(width: width)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity)
+                            .background(.bar)
                     }
                 }
-                .frame(width: width)
-                .padding(.vertical, tight ? 10 : 16)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                .animation(reducedMotion ? nil : .easeOut(duration: 0.16), value: reading)
+                .onChange(of: current) { _, word in
+                    guard pinned, let word else { return }
+                    withAnimation(reducedMotion ? nil : .easeInOut(duration: 0.3)) {
+                        scroll.scrollTo(AyahReader.anchor(word), anchor: .center)
+                    }
+                }
+                .onChange(of: s) { _, _ in scroll.scrollTo("top", anchor: .top) }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+        .onChange(of: downloads.ready) { _, _ in player.clearProblem() }
         .background(
             LinearGradient(
                 colors: scheme == .dark
@@ -125,9 +109,67 @@ struct PlayerView: View {
         .tint(accent)
         .sheet(item: $sheet) { item in
             switch item {
-            case .surahs: surahSheet
+            case .surahs: SurahPicker(player: player, downloads: downloads).tint(accent)
+            case .ayahs: AyahPicker(player: player).tint(accent)
             case .tajwid(let verse): TajwidGuide(verse: verse).tint(accent)
             }
+        }
+    }
+
+    private func readerPage(width: CGFloat, tight: Bool, current: Int?) -> some View {
+        Group {
+            HStack(spacing: 10) {
+                if let cover = CoverArt.image {
+                    Image(uiImage: cover).resizable().scaledToFill()
+                        .frame(width: 46, height: 46)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(s.surah.info.name).font(.system(.title2, design: .serif, weight: .semibold))
+                    Text(Selection.reciter).font(.footnote).foregroundStyle(Color.playerSecondary)
+                }
+                Spacer(minLength: 0)
+                surahButton
+            }
+            Spacer(minLength: 12)
+            AyahReader(selection: s, current: current, width: width, compact: tight, player: player) {
+                sheet = .tajwid($0)
+            }.equatable()
+            Spacer(minLength: 16)
+        }
+        .transition(.opacity)
+    }
+
+    private func coverPage(width: CGFloat, height: CGFloat, tight: Bool) -> some View {
+        Group {
+            HStack {
+                Text("Ayah Loop").font(.system(.title, design: .serif, weight: .bold))
+                Spacer()
+                surahButton
+            }
+            Spacer(minLength: 12)
+            if let cover = CoverArt.image {
+                Image(uiImage: cover)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: min(width, 352, max(170, height * (tight ? 0.40 : 0.44))))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .shadow(color: .black.opacity(0.16), radius: 14, y: 9)
+                    .accessibilityHidden(true)
+            }
+            Spacer(minLength: 16)
+            identity
+            Spacer(minLength: 18)
+        }
+        .transition(.opacity)
+    }
+
+    private func controls(_ tight: Bool) -> some View {
+        VStack(spacing: tight ? 13 : 20) {
+            progress
+            transport
+            modeControls
         }
     }
 
@@ -152,14 +194,28 @@ struct PlayerView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Text(s.mode == .practice ? "Recite during the pause, then listen again." : "Each ayah plays once, without a pause.")
+            Text(note)
                 .font(.footnote)
                 .foregroundStyle(Color.playerSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let problem = player.problem {
-                Text(problem).font(.footnote).foregroundStyle(.red)
+            if let problem {
+                Text(problem).font(.footnote).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var note: String {
+        switch downloads.state(s.surah) {
+        case .ready: return s.mode == .practice ? "Recite during the pause, then listen again." : "Each ayah plays once, without a pause."
+        case .absent, .failed: return "Download \(s.surah.info.name) once (\(SurahPicker.size(s.surah.megabytes))) to play it, also without internet."
+        case .waiting: return "Waiting for another surah to finish downloading."
+        case .loading(let part): return "Downloading \(s.surah.info.name): \(Int(part * 100))%. Keep Ayah Loop open."
+        }
+    }
+
+    private var problem: String? {
+        if case .failed(let message) = downloads.state(s.surah) { return message }
+        return player.problem
     }
 
     private var identity: some View {
@@ -188,21 +244,67 @@ struct PlayerView: View {
                 Text(phase).foregroundStyle(accent)
             }
             .font(.subheadline.weight(.medium))
-            HStack(spacing: 4) {
-                ForEach(1...s.surah.info.count, id: \.self) { number in
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(accent.opacity(0.16))
-                            Capsule().fill(accent)
-                                .frame(width: proxy.size.width * (number < s.ayah ? 1 : number == s.ayah ? player.progress : 0))
-                        }
+            if s.surah.info.count <= 20 {
+                HStack(spacing: 4) {
+                    ForEach(1...s.surah.info.count, id: \.self) { number in
+                        bar(number < s.ayah ? 1 : number == s.ayah ? player.progress : 0)
                     }
-                    .frame(height: 5)
                 }
+            } else {
+                bar((Double(s.ayah - 1) + player.progress) / Double(s.surah.info.count))
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ayah \(s.ayah) of \(s.surah.info.count), \(phase)")
+    }
+
+    private func bar(_ part: Double) -> some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(accent.opacity(0.16))
+                Capsule().fill(accent).frame(width: proxy.size.width * part)
+            }
+        }
+        .frame(height: 5)
+    }
+
+    @ViewBuilder private var mainButton: some View {
+        switch downloads.state(s.surah) {
+        case .ready:
+            Button { Task { await player.toggle() } } label: { disc(player.isPlaying ? "pause.fill" : "play.fill") }
+                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+        case .absent, .failed:
+            Button { downloads.download([s.surah]) } label: { disc("arrow.down") }
+                .accessibilityLabel("Download \(s.surah.info.name)")
+        case .waiting:
+            stopButton(0)
+        case .loading(let part):
+            stopButton(part)
+        }
+    }
+
+    private func disc(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.title2.weight(.semibold))
+            .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+            .frame(width: 68, height: 68)
+            .background(accent, in: Circle())
+            .contentShape(Circle())
+    }
+
+    private func stopButton(_ part: Double) -> some View {
+        Button { downloads.cancel(s.surah) } label: {
+            ZStack {
+                Circle().stroke(accent.opacity(0.2), lineWidth: 5)
+                Circle().trim(from: 0, to: part).stroke(accent, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+                Image(systemName: "stop.fill").font(.title3)
+            }
+            .frame(width: 63, height: 63)
+            .padding(2.5)
+            .contentShape(Circle())
+        }
+        .accessibilityLabel("Stop downloading \(s.surah.info.name)")
+        .accessibilityValue("\(Int(part * 100)) percent")
     }
 
     private var transport: some View {
@@ -212,6 +314,8 @@ struct PlayerView: View {
             } label: {
                 Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44).contentShape(Rectangle())
             }
+            .disabled(!isReady)
+            .opacity(isReady ? 1 : 0.35)
             .accessibilityLabel("Replay ayah")
             Spacer(minLength: 0)
             Button {
@@ -223,17 +327,7 @@ struct PlayerView: View {
             .opacity(s.moved(by: -1) == nil ? 0.35 : 1)
             .accessibilityLabel("Previous ayah")
             Spacer(minLength: 0)
-            Button {
-                Task { await player.toggle() }
-            } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                    .frame(width: 68, height: 68)
-                    .background(accent, in: Circle())
-                    .contentShape(Circle())
-            }
-            .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            mainButton
             Spacer(minLength: 0)
             Button {
                 Task { await player.move(1) }
@@ -244,55 +338,11 @@ struct PlayerView: View {
             .opacity(s.moved(by: 1) == nil ? 0.35 : 1)
             .accessibilityLabel("Next ayah")
             Spacer(minLength: 0)
-            Menu {
-                ForEach(1...s.surah.info.count, id: \.self) { number in
-                    Button {
-                        let choice = Selection(surah: s.surah, ayah: number, mode: s.mode)
-                        Task { await player.select(choice, play: player.isPlaying) }
-                    } label: {
-                        if number == s.ayah {
-                            Label("Ayah \(number)", systemImage: "checkmark")
-                        } else {
-                            Text("Ayah \(number)")
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "list.bullet").frame(width: 44, height: 44).contentShape(Rectangle())
+            Button { sheet = .ayahs } label: {
+                Image(systemName: "square.grid.3x3").frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel("Choose ayah")
         }
         .foregroundStyle(accent)
-    }
-
-    private var surahSheet: some View {
-        NavigationStack {
-            List(Surah.allCases) { surah in
-                Button {
-                    let choice = Selection(surah: surah, mode: s.mode)
-                    Task { await player.select(choice, play: player.isPlaying) }
-                    sheet = nil
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(surah.info.name).font(.headline)
-                            Text("\(surah.info.count) ayahs").font(.subheadline).foregroundStyle(Color.playerSecondary)
-                        }
-                        Spacer()
-                        Text(surah.info.arabic).foregroundStyle(Color.playerSecondary)
-                        if surah == s.surah { Image(systemName: "checkmark") }
-                    }
-                }
-            }
-            .navigationTitle("Surahs")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { sheet = nil }
-                }
-            }
-        }
-        .tint(accent)
-        .presentationDetents([.medium, .large])
     }
 }

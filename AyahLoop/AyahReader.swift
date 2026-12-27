@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 private enum TajwidFamily: String, CaseIterable {
-    case link = "Linking", madd = "Madd", echo = "Qalqalah", nasal = "Ghunnah", soften = "Ikhfa", merge = "Idgham"
+    case link = "Linking", madd = "Madd", echo = "Qalqalah", nasal = "Ghunnah", soften = "Ikhfa", merge = "Idgham", iqlab = "Iqlab", silent = "Silent"
 
     func ink(_ dark: Bool) -> UIColor {
         let value: Int
@@ -14,6 +14,8 @@ private enum TajwidFamily: String, CaseIterable {
         case .nasal: value = dark ? 0xFFAE70 : 0xA24100
         case .soften: value = dark ? 0xEEA6F6 : 0x843497
         case .merge: value = dark ? 0x71DDB2 : 0x007557
+        case .iqlab: value = dark ? 0xE3CF62 : 0x6B5A00
+        case .silent: value = dark ? 0x9DA8A4 : 0x6B706E
         }
         return UIColor(red: CGFloat((value >> 16) & 255) / 255,
                        green: CGFloat((value >> 8) & 255) / 255,
@@ -25,11 +27,13 @@ private extension TajwidRule {
     var family: TajwidFamily {
         switch self {
         case .wasl, .sunLam: return .link
-        case .natural, .stopping, .necessary: return .madd
+        case .natural, .stopping, .joined, .separate, .necessary: return .madd
         case .qalqalah: return .echo
         case .ghunnah: return .nasal
-        case .ikhfa: return .soften
-        case .merge: return .merge
+        case .ikhfa, .lipIkhfa: return .soften
+        case .merge, .nasalMerge, .lipMerge, .sameOrigin, .nearOrigin: return .merge
+        case .iqlab: return .iqlab
+        case .silent: return .silent
         }
     }
 }
@@ -106,11 +110,14 @@ struct AyahReader: View, Equatable {
         lhs.compact == rhs.compact && lhs.player === rhs.player
     }
 
+    /// Names a word for scrolling to it.
+    static func anchor(_ word: Int) -> String { "word-\(word)" }
+
     private var words: [ReadingWord] { selection.words }
     private var dark: Bool { scheme == .dark }
     private var latinFont: UIFont { UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .italicSystemFont(ofSize: 12)) }
     private var wordSize: CGFloat {
-        let base: CGFloat = words.count > 6 ? 35 : words.count > 4 ? 43 : words.count <= 2 ? 56 : 50
+        let base: CGFloat = words.count > 40 ? 29 : words.count > 20 ? 32 : words.count > 6 ? 35 : words.count > 4 ? 43 : words.count <= 2 ? 56 : 50
         return min(width / 3.6, base * scale * (compact ? 0.91 : 1))
     }
     private var families: [TajwidFamily] {
@@ -120,7 +127,7 @@ struct AyahReader: View, Equatable {
     var body: some View {
         let glyphs = words.enumerated().map { WordGlyph(id: $0.offset, word: $0.element, size: wordSize, colors: colors, dark: dark) }
         let font = latinFont
-        let cells = glyphs.map { Cell(glyph: $0, latinWidth: ($0.word.latin as NSString).size(withAttributes: [.font: font]).width) }
+        let cells = glyphs.map { Cell(glyph: $0, latinWidth: (($0.word.latin ?? "") as NSString).size(withAttributes: [.font: font]).width) }
         let lines = rows(cells)
         VStack(spacing: compact ? 15 : 22) {
             heading
@@ -136,7 +143,7 @@ struct AyahReader: View, Equatable {
                             } label: {
                                 VStack(alignment: .center, spacing: 2) {
                                     cell.glyph.image(above: above, below: below)
-                                    Text(verbatim: cell.glyph.word.latin)
+                                    Text(verbatim: cell.glyph.word.latin ?? " ")
                                         .font(Font(font))
                                         .foregroundStyle(Color.playerSecondary)
                                         .fixedSize()
@@ -158,7 +165,8 @@ struct AyahReader: View, Equatable {
                                 }
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(Text(verbatim: "\(cell.glyph.word.text), \(cell.glyph.word.latin)"))
+                            .id(Self.anchor(cell.glyph.id))
+                            .accessibilityLabel(Text(verbatim: [cell.glyph.word.text, cell.glyph.word.latin].compactMap { $0 }.joined(separator: ", ")))
                             .accessibilityHint("Play from this word")
                             .accessibilityValue(Text(TajwidRule.allCases.filter { rule in cell.glyph.word.marks.contains { $0.rule == rule } }.map { $0.guide.title }.joined(separator: ", ")))
                             .accessibilityAddTraits(current == cell.glyph.id ? .isSelected : [])
@@ -168,7 +176,7 @@ struct AyahReader: View, Equatable {
                     .environment(\.layoutDirection, .rightToLeft)
                 }
             }
-            Text("Tap a word to play from there.")
+            Text(words.contains { $0.timing != nil } ? "Tap a word to play from there." : "This ayah has no word timing, so words aren't highlighted.")
                 .font(.footnote)
                 .foregroundStyle(Color.playerSecondary)
             Button { showGuide(selection) } label: {
@@ -271,6 +279,7 @@ struct TajwidGuide: View {
             List {
                 Toggle("Show tajwid colors", isOn: $colors)
                 Section(verse.title) {
+                    if verse.markedRules.isEmpty { Text("No rules are marked in this ayah.").foregroundStyle(Color.playerSecondary) }
                     ForEach(verse.markedRules, id: \.self) { rule in
                         VStack(alignment: .leading, spacing: 7) {
                             ViewThatFits(in: .horizontal) {
@@ -313,9 +322,7 @@ struct TajwidGuide: View {
     }
 
     private func example(for rule: TajwidRule) -> some View {
-        let joined = rule == .merge || rule == .ikhfa
-        let marked = verse.words.filter { word in word.marks.contains { $0.rule == rule } }
-        let glyphs = marked.prefix(joined ? 2 : 1).enumerated().map { index, word in
+        let glyphs = verse.words.example(of: rule).enumerated().map { index, word in
             WordGlyph(id: index, word: word, size: 30, colors: true, dark: dark, rule: rule)
         }
         let above = ceil(glyphs.map(\.ink.maxY).max() ?? 0)

@@ -13,6 +13,7 @@ final class RecitationPlayer: ObservableObject {
     @Published private(set) var problem: String?
     private let output: AVPlayer
     private let defaults: UserDefaults
+    private let library: RecordingLibrary
     private let systemPlayback: Bool
     private var duration = 0.0
     private var generation = 0
@@ -30,9 +31,10 @@ final class RecitationPlayer: ObservableObject {
         ReadingPosition(mode: selection.mode, elapsed: progress * duration, duration: duration)
     }
 
-    init(output: AVPlayer, defaults: UserDefaults, systemPlayback: Bool = false) {
+    init(output: AVPlayer, defaults: UserDefaults, library: RecordingLibrary = .shared, systemPlayback: Bool = false) {
         self.output = output
         self.defaults = defaults
+        self.library = library
         self.systemPlayback = systemPlayback
         selection = Selection.restore(defaults.data(forKey: "selection"))
         clock = output.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 25), queue: .main) { [weak self] _ in
@@ -69,7 +71,7 @@ final class RecitationPlayer: ObservableObject {
     @discardableResult
     func play(fromWord index: Int, in verse: Selection) async -> Bool {
         guard selection == verse, verse.words.indices.contains(index) else { return false }
-        let startMS = verse.words[index].startMS
+        let startMS = verse.words.start(ofWord: index)
         clearItem()
         return await start(offsetMS: startMS)
     }
@@ -84,7 +86,7 @@ final class RecitationPlayer: ObservableObject {
         problem = nil
         do {
             if output.currentItem == nil {
-                let clip = try await Recitation.make(selection)
+                let clip = try await Recitation.make(selection, from: library)
                 guard generation == ticket else { return false }
                 duration = clip.duration
                 let item = AVPlayerItem(asset: clip.asset)
@@ -109,7 +111,12 @@ final class RecitationPlayer: ObservableObject {
             publish()
             return true
         } catch {
-            if generation == ticket { fail() }
+            guard generation == ticket else { return false }
+            if case Recitation.Failure.notDownloaded = error {
+                fail("\(selection.surah.info.name) isn't fully on your iPhone. Download it to play it.")
+            } else {
+                fail()
+            }
             return false
         }
     }
@@ -154,11 +161,16 @@ final class RecitationPlayer: ObservableObject {
         }
     }
 
-    private func fail() {
+    private func fail(_ message: String = "Audio unavailable. Press Play to retry.") {
         clearItem()
         releaseSession()
-        problem = "Audio unavailable. Press Play to retry."
+        problem = message
         publish()
+    }
+
+    /// A surah that was missing may be here now.
+    func clearProblem() {
+        if problem != nil { problem = nil }
     }
 
     private func observe(_ item: AVPlayerItem) {
