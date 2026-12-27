@@ -129,14 +129,15 @@ export class Stage {
     for (const [key, s] of this.shown) { if (s.frame < this.frame) this.shown.delete(key); else s.x = clamp(s.x + (s.to ? dt : -dt) / FADE); }
   }
   /// A line of text, or anything else that stands on its own, is there or not there. In between it fades for a moment, so
-  /// that nothing is ever cut by an edge or left standing half faded. Returns how much of it is there.
-  seen(key, fits, first = fits ? 1 : 0) {
-    let s = this.shown.get(key); if (!s) this.shown.set(key, s = { x: first }); s.to = fits ? 1 : 0; s.frame = this.frame; return smooth(s.x);
+  /// that nothing is ever cut by an edge or left standing half faded. `over` says how far it reaches into the header or
+  /// the controls; when it is moved there faster than it fades, it is gone after ten points. Returns how much of it is there.
+  seen(key, over) {
+    const to = over <= 0 ? 1 : 0; let s = this.shown.get(key); if (!s) this.shown.set(key, s = { x: to }); s.to = to; s.frame = this.frame; return smooth(s.x) * clamp(1 - over / 10);
   }
-  /// Whether something between two heights is clear of the header and of the controls.
-  fits(top, bottom) { return top >= this.top - 8 && bottom <= this.H - this.bottom + 4; }
+  /// How far something between two heights reaches into the header or the controls. Not at all when it is 0 or less.
+  over(top, bottom) { return Math.max(this.top - 8 - top, bottom - (this.H - this.bottom + 4)); }
   /// A line of the page.
-  row(s, line, base) { const S = s.p.size, y = base + (line + 1) * PITCH * S; return this.seen(s.n + ':' + line, this.fits(y - 1.2 * S, y + .72 * S)); }
+  row(s, line, base) { const S = s.p.size, y = base + (line + 1) * PITCH * S; return this.seen(s.n + ':' + line, this.over(y - 1.2 * S, y + .72 * S)); }
   /// The surah that is being looked at.
   get visible() {
     if (this.open.to === 1 || !this.surah) return this.surah; let n = this.origin;
@@ -187,8 +188,8 @@ export class Stage {
   /// A neighbour is shown whole or not at all. So is every line of an ayah too long for the screen.
   part(f, b, a, line) {
     const own = a === this.now.ayah - 1 && !this.index.hold, long = b.height > this.H - this.top - this.bottom - 40; if (!long) line = 0;
-    const y = f.y + b.above + line * b.step, fits = !own ? f.y + 4 >= this.top - 8 && f.y + f.h <= this.H - this.bottom + 8 : !long || line === this.lastLine && this.now.playing || this.fits(y - b.above * .96, y + b.hintY + 2);
-    const shown = this.seen('ayah ' + a + ':' + line, fits);
+    const y = f.y + b.above + line * b.step, over = !own ? this.over(f.y + 4, f.y + f.h - 4) : !long || line === this.lastLine && this.now.playing ? 0 : this.over(y - b.above * .96, y + b.hintY + 2);
+    const shown = this.seen('ayah ' + a + ':' + line, over);
     return a > this.now.ayah - 1 ? shown * (1 - this.veil.x) : shown; // what comes next would help you on your turn
   }
   /// Whether the open ayah stands in one line on the page and when it is open. Then it is lifted off the page as it is. A
@@ -204,8 +205,8 @@ export class Stage {
     const sections = this.sections(), pageTop = this.top - 10 - this.scroll, leaving = clamp(1 - z * 3.6), arriving = clamp(z * 3 - 1.9);
     if (leaving > 0) for (const s of sections) { // the heading, never alone at the foot of the page
       const y = pageTop + s.y, Z = this.zoom, S = s.p.size, foot = pageTop + s.start + PITCH * S + .72 * S; if (y > this.H + 60 || y + 160 < 0) continue;
-      const head = this.seen('head ' + s.n, this.fits(y + 6, foot)) * leaving; if (head > .003) { x.save(); x.globalAlpha = head; this.panel(x, mid - col / 2, y, s.n); x.restore(); }
-      if (s.s.basmala) this.basmala(x, y + 54 + 42 * Z, s.s, 24 * Z, leaving * this.seen('line ' + s.n, this.fits(y + 54 + 13 * Z, foot)));
+      const head = this.seen('head ' + s.n, this.over(y + 6, foot)) * leaving; if (head > .003) { x.save(); x.globalAlpha = head; this.panel(x, mid - col / 2, y, s.n); x.restore(); }
+      if (s.s.basmala) this.basmala(x, y + 54 + 42 * Z, s.s, 24 * Z, leaving * this.seen('line ' + s.n, this.over(y + 54 + 13 * Z, foot)));
     }
     const focus = z > .001 ? this.layoutFocus() : null;
     for (const s of sections) {
@@ -307,7 +308,7 @@ export class Stage {
       const b = this.block(t.ayah), y = f.y + b.above + t.line * b.step + b.below + 1, e = this.part(f, b, t.ayah, t.line);
       K.roundRect(x, this.W / 2 - t.c - t.w / 2, y, t.w, 2.6, 1.3); x.fillStyle = rgba(T.dark ? T.leaf : '#C08A2A', t.a * a * clamp(f.a * 5 - 4) * e); x.fill();
     }
-    if (this.before !== null && this.text.basmala) { const Z = this.zoom, y = this.before - 34 * Z; this.basmala(x, y, this.text, 24 * Z, this.seen('opening', this.fits(y - 29 * Z, y + 14 * Z)) * a * REST); }
+    if (this.before !== null && this.text.basmala) { const Z = this.zoom, y = this.before - 34 * Z; this.basmala(x, y, this.text, 24 * Z, this.seen('opening', this.over(y - 29 * Z, y + 14 * Z)) * a * REST); }
   }
   panel(x, l, t, n) {
     if (x.globalAlpha > .995 || !K.env.canvas) return this.paintPanel(x, l, t, n);

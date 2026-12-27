@@ -324,22 +324,22 @@ final class Stage {
         (mix(word.restCenter, word.center, place.open), mix(word.restBaseline, word.baseline, place.open), mix(block.restSize, block.size, place.open))
     }
 
-    /// Whether something between two heights is clear of the header and of the controls.
-    private func fits(_ from: CGFloat, _ to: CGFloat) -> Bool { from >= top - 8 && to <= size.height - bottom + 4 }
+    /// How far something between two heights reaches into the header or the controls. Not at all when it is 0 or less.
+    private func over(_ from: CGFloat, _ to: CGFloat) -> CGFloat { max(top - 8 - from, to - (size.height - bottom + 4)) }
 
     /// How much of a line of the page is there.
     private func row(_ line: Int, _ section: Section, _ base: CGFloat) -> Double {
         let s = section.layout.size, y = base + CGFloat(line + 1) * PageLayout.pitch * s
-        return lines.seen(.page(section.text.surah, line), fits(y - 1.2 * s, y + 0.72 * s))
+        return lines.seen(.page(section.text.surah, line), over(y - 1.2 * s, y + 0.72 * s))
     }
 
     /// A neighbour is shown whole or not at all. So is every line of an ayah too long for the screen.
     private func part(_ ayah: Int, _ block: AyahBlock, _ place: Place, _ line: Int) -> Double {
         let isOwn = ayah == moment.ayah - 1 && drag == nil, isLong = block.height > room - 40, line = isLong ? line : 0
-        let y = place.y + block.above + CGFloat(line) * block.step, isIn: Bool
-        if !isOwn { isIn = place.y + 4 >= top - 8 && place.y + place.height <= size.height - bottom + 8 }
-        else { isIn = !isLong || line == lastLine && moment.isPlaying || fits(y - block.above * 0.96, y + block.hintBaseline + 2) }
-        let shown = lines.seen(.open(ayah, line), isIn)
+        let y = place.y + block.above + CGFloat(line) * block.step, over: CGFloat
+        if !isOwn { over = self.over(place.y + 4, place.y + place.height - 4) }
+        else { over = !isLong || line == lastLine && moment.isPlaying ? 0 : self.over(y - block.above * 0.96, y + block.hintBaseline + 2) }
+        let shown = lines.seen(.open(ayah, line), over)
         return ayah > moment.ayah - 1 ? shown * (1 - veil.value) : shown // what comes next would help you on your turn
     }
 
@@ -363,10 +363,10 @@ final class Stage {
         for section in sections where leaving > 0 { // the heading, never alone at the foot of the page
             let y = pageTop + section.top, s = section.layout.size, foot = pageTop + section.start + (PageLayout.pitch + 0.72) * s
             guard y < size.height + 60, y > -160 else { continue }
-            panel(context, section.text.surah, y, leaving * lines.seen(.heading(section.text.surah), fits(y + 6, foot)))
+            panel(context, section.text.surah, y, leaving * lines.seen(.heading(section.text.surah), over(y + 6, foot)))
             guard !section.text.basmalah.isEmpty else { continue }
             let line = y + Self.panelHeight + 42 * scale
-            basmalah(context, section.text, line, leaving * lines.seen(.basmalah(section.text.surah), fits(line - 29 * scale, foot)))
+            basmalah(context, section.text, line, leaving * lines.seen(.basmalah(section.text.surah), over(line - 29 * scale, foot)))
         }
         let places = z > 0.001 ? places() : [:]
         for section in sections {
@@ -430,7 +430,7 @@ final class Stage {
         }
         if let first = places[0], let text, !text.basmalah.isEmpty {
             let y = first.y - 30 - 34 * scale
-            basmalah(context, text, y, lines.seen(.opening, fits(y - 29 * scale, y + 14 * scale)) * arriving * Self.rest)
+            basmalah(context, text, y, lines.seen(.opening, over(y - 29 * scale, y + 14 * scale)) * arriving * Self.rest)
         }
     }
 
@@ -577,11 +577,12 @@ private final class Lines {
     var areStill: Bool { lines.values.allSatisfy { $0.value == ($0.isIn ? 1 : 0) } }
     func begin() { frame += 1 }
 
-    /// Notes whether it fits now, and returns how much of it is there.
-    func seen(_ name: Name, _ isIn: Bool) -> Double {
-        let value = lines[name]?.value ?? (isIn ? 1 : 0)
+    /// Notes whether it fits now, and returns how much of it is there. `over` says how far it reaches into the header or the
+    /// controls. When it is moved there faster than it fades, it is gone after ten points.
+    func seen(_ name: Name, _ over: CGFloat) -> Double {
+        let isIn = over <= 0, value = lines[name]?.value ?? (isIn ? 1 : 0)
         lines[name] = Line(value: value, isIn: isIn, frame: frame)
-        return eased(value)
+        return eased(value) * clamp(1 - over / 10)
     }
 
     /// Moves everything on by a part of the time that a line takes to come or go. What was not drawn last time is forgotten.
