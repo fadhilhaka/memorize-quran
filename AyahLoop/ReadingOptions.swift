@@ -61,7 +61,7 @@ struct ReadingOptions: View {
                     ForEach(rules, id: \.self) { rule in row(rule, words) }
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Colors mark selected rules. Word timings are approximate.")
-                        Text("Arabic: [Tanzil Project](https://tanzil.net). Timings and tajwid: Collin Fair, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).")
+                        Text("Recitation: Mishary Rashid Alafasy. Arabic: [Tanzil Project](https://tanzil.net). Timings and tajwid: Collin Fair, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).")
                     }
                     .font(.caption).foregroundStyle(theme.soft.color).padding(.vertical, 26)
                 }

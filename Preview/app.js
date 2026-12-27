@@ -334,6 +334,11 @@ export class App {
       for (const line of K.wrap(body, 'sans', 13, W - 2 * m - 18)) { t += 17.5; text(x, line, m + 18, t, 'sans', 13, T.soft); }
       t += 6;
     }
+    if (!used.length) { t += 18; text(x, 'No rules are marked in this ayah.', m, t, 'sans', 13, T.soft); t += 4; }
+    t += 12;
+    for (const part of ['Colors mark selected rules. Word timings are approximate.', 'Recitation: Mishary Rashid Alafasy. Arabic: Tanzil Project, tanzil.net. Timings and tajwid: Collin Fair, CC BY 4.0.']) {
+      t += 6; for (const line of K.wrap(part, 'sans', 12, W - 2 * m)) { t += 16; text(x, line, m, t, 'sans', 12, T.soft); }
+    }
     this.sheetHeight = t - y + 40;
   }
 
