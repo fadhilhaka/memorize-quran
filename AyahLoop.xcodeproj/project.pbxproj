@@ -48,7 +48,6 @@
 		8CBFC37B889682805DBF4271 /* 2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 28045F1282B99CE5F7CA61E2 /* 2.mp3 */; };
 		8FC602436F5B48D1647B0B79 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */; };
 		9111432BFCF8DC96BDCBFDDF /* 7.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 410A5DA2FFC1699ABAF8B091 /* 7.mp3 */; };
-		97F43778924E3E8E7C89BA72 /* Cover.png in Resources */ = {isa = PBXBuildFile; fileRef = 6164DE2EEA75806535D73899 /* Cover.png */; };
 		AA01E3E75A521B37E1E74D22 /* RecitationPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D8240813786453D16C3CA9 /* RecitationPlayer.swift */; };
 		AE7568556622F32D421BC241 /* 6236.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 22DBF1F7B0CF8ED7636B3E40 /* 6236.mp3 */; };
 		BD5816343C17192E6A33350D /* 6235.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0CEFB52F741FFF214E27C230 /* 6235.mp3 */; };
@@ -115,7 +114,6 @@
 		36F379EC8BB40DEB216089D4 /* 4.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 4.mp3; sourceTree = "<group>"; };
 		3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		410A5DA2FFC1699ABAF8B091 /* 7.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 7.mp3; sourceTree = "<group>"; };
-		6164DE2EEA75806535D73899 /* Cover.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Cover.png; sourceTree = "<group>"; };
 		636254534603711B6F1FFA4E /* 6234.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6234.mp3; sourceTree = "<group>"; };
 		6AA968D8200B271B28DFCF8D /* 6233.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = 6233.mp3; sourceTree = "<group>"; };
 		71D1EBBA22B308179CCB67E5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -219,7 +217,6 @@
 				71D1EBBA22B308179CCB67E5 /* Assets.xcassets */,
 				23BCFD23A17AD0CD9527200C /* AyahLoop.entitlements */,
 				3D56FA9668F6D2FF818C9735 /* CarPlaySceneDelegate.swift */,
-				6164DE2EEA75806535D73899 /* Cover.png */,
 				DD41B5E5EF0D1F83A1DD7822 /* Info.plist */,
 				D623C6351088E1DE2C9FAA99 /* PlayerView.swift */,
 				86F66F2B68DF123C0B1EE6B6 /* PrivacyInfo.xcprivacy */,
@@ -342,7 +339,6 @@
 				AE7568556622F32D421BC241 /* 6236.mp3 in Resources */,
 				9111432BFCF8DC96BDCBFDDF /* 7.mp3 in Resources */,
 				1DF155283CAB701F57762837 /* Assets.xcassets in Resources */,
-				97F43778924E3E8E7C89BA72 /* Cover.png in Resources */,
 				F642CEBC4CBFDEE74E44CF98 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

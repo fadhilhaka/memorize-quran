@@ -3,20 +3,23 @@ import Foundation
 /// Where every word goes. Distances are in points; across a column they are measured from its right edge or its
 /// middle, towards the left, because that is the way the text runs. Nothing here draws or knows about the screen.
 enum LineBreaker {
-    /// Lines for a mushaf page, chosen together so that no line is much looser than its neighbours.
-    static func justified(_ widths: [CGFloat], space: CGFloat, width: CGFloat) -> (lines: [Range<Int>], cost: Double) {
+    /// Full lines for a mushaf page, chosen together so that no line is much looser than its neighbours. `stretch` says how
+    /// much of a line's slack goes to the room inside a box, where an ayah mark stands. Spaces may shrink by a quarter.
+    static func justified(_ widths: [CGFloat], stretch: [CGFloat], space: CGFloat, width: CGFloat) -> (lines: [Range<Int>], cost: Double) {
         let n = widths.count
         guard n > 0 else { return ([], 0) }
         var best = [Double](repeating: .infinity, count: n + 1), from = [Int](repeating: 0, count: n + 1)
         best[0] = 0
         for i in 0..<n where best[i] < .infinity {
-            var w = -space
+            var w = -space, units: CGFloat = -1
             for j in i..<n {
                 w += widths[j] + space
-                if w > width + 0.01, j > i { break }
-                let slack = max(0, width - w), gaps = j - i, isLast = j == n - 1
-                let ratio = Double(gaps > 0 ? slack / CGFloat(gaps) / space : slack / space)
-                let step = isLast ? (gaps == 0 && n > 1 ? 4 : 0.035 * min(1, ratio)) : 1 + pow(ratio / 1.1, 3) * 8
+                units += 1 + stretch[j]
+                let ratio = Double((width - w) / max(1, units) / space), isLast = j == n - 1
+                if ratio < (isLast ? -0.001 : -0.25), j > i { break }
+                let step: Double
+                if isLast { step = j == i && n > 1 ? 4 : 0.035 * clamp(ratio) }
+                else { step = 1 + (ratio > 0 ? pow(ratio / 1.1, 3) : ratio * ratio) * 8 }
                 if best[i] + step < best[j + 1] { best[j + 1] = best[i] + step; from[j + 1] = i }
             }
         }
@@ -63,10 +66,12 @@ struct PageLayout {
         let items = verses.enumerated().flatMap { a, words in
             words.enumerated().map { Item(ayah: a, index: $0.offset, isLast: $0.offset == words.count - 1, width: $0.element) }
         }
+        // Around an ayah mark a line gives and takes a little more than between two words.
+        let stretch = items.map { $0.isLast ? 0.7 : 0 as CGFloat }
         var choice: (size: CGFloat, boxes: [CGFloat], lines: [Range<Int>], score: Double)?
         for size in sizes {
-            let boxes = items.map { $0.width * size + ($0.isLast ? size * (0.98 + 0.25) : 0) }
-            let (lines, cost) = LineBreaker.justified(boxes, space: size * 0.2, width: width)
+            let boxes = items.map { $0.width * size + ($0.isLast ? size * 1.23 : 0) }
+            let (lines, cost) = LineBreaker.justified(boxes, stretch: stretch, space: size * 0.2, width: width)
             let score = cost / Double(max(1, lines.count)) - Double(size) * 0.012
             if choice.map({ score < $0.score }) ?? true { choice = (size, boxes, lines, score) }
         }
@@ -75,15 +80,16 @@ struct PageLayout {
         var words: [Word] = [], marks: [Mark] = []
         words.reserveCapacity(items.count)
         for (number, line) in lines.enumerated() {
-            let sum = boxes[line].reduce(0, +), gaps = CGFloat(line.count - 1), slack = width - sum - gaps * space
-            let isFull = number < lines.count - 1 && gaps > 0 && slack / gaps < size * 0.42
-            let gap = space + (isFull ? slack / gaps : 0), y = CGFloat(number + 1) * step
+            let gaps = CGFloat(line.count - 1), units = gaps + stretch[line].reduce(0, +)
+            let slack = width - boxes[line].reduce(0, +) - gaps * space, y = CGFloat(number + 1) * step
+            let isFull = number < lines.count - 1 && units > 0 && slack / units < size * 0.9
+            let unit = isFull ? slack / units : 0
             var right = isFull ? 0 : slack / 2
             for i in line {
                 let item = items[i], w = item.width * size
                 words.append(Word(ayah: item.ayah, index: item.index, line: number, right: right, width: w, baseline: y))
-                if item.isLast { marks.append(Mark(ayah: item.ayah, line: number, center: right + w + space * 1.25 + mark / 2, y: y - size * 0.3, diameter: mark)) }
-                right += boxes[i] + gap
+                if item.isLast { marks.append(Mark(ayah: item.ayah, line: number, center: right + w + space * 1.25 + unit * 0.7 + mark / 2, y: y - size * 0.3, diameter: mark)) }
+                right += boxes[i] + space + unit * (1 + stretch[i])
             }
         }
         self.size = size

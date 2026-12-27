@@ -156,8 +156,42 @@ enum Ornament {
         c.fill(cartouche(label.insetBy(dx: -2.6, dy: -1.7)), with: .color(theme.leaf.color))
         c.fill(cartouche(label), with: .color(theme.lapis.color))
         c.stroke(cartouche(label.insetBy(dx: 3.4, dy: 2.2)), with: .color(theme.leaf.color.opacity(0.55)), lineWidth: 0.5)
-        let size = min(h * 0.576, (label.width - label.height) / title.box.width)
-        title.fill(c, left: w / 2 - title.box.midX * size, baseline: h / 2 + size * 0.29, size: size, with: .color(theme.paleLeaf.color))
+        let size = min(27, 31.5 / title.box.height, (label.width - label.height) / title.box.width)
+        title.fill(c, left: w / 2 - title.box.midX * size, baseline: h / 2 - title.box.midY * size, size: size, with: .color(theme.paleLeaf.color))
+    }
+
+    /// A medallion on a field of strapwork, with a name in Kufic letters.
+    @MainActor static func medallion(_ context: GraphicsContext, side: CGFloat, name: InkWord) {
+        let theme = Theme.light, base = theme.deepLapis, dim = 0.72, step = side / 6, c = side / 2, center = CGPoint(x: c, y: c), r = side * 0.405
+        func circle(_ point: CGPoint, _ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: 2 * radius, height: 2 * radius)) }
+        context.fill(Path(CGRect(x: 0, y: 0, width: side, height: side)), with: .color(base.mixed(with: theme.lapis, dim).color))
+        let origin = c.truncatingRemainder(dividingBy: step)
+        let field = Strapwork(size: CGSize(width: side, height: side), side: step / (1 + 2.squareRoot()), angle: .pi * 3 / 8, origin: CGPoint(x: origin, y: origin))
+        context.fill(Strapwork.outline(field.stars), with: .color(base.color))
+        context.fill(Strapwork.outline(field.squares), with: .color(base.mixed(with: theme.red, dim).color))
+        field.draw(context, band: step * 0.042, gap: step * 0.024, gold: base.mixed(with: theme.leaf, dim).color, ground: base.color)
+        for star in field.stars {
+            context.fill(scallop(center: star.center, radius: step * 0.06, petals: 8, depth: step * 0.028), with: .color(base.mixed(with: theme.paleLeaf, dim).color))
+        }
+        context.fill(scallop(center: center, radius: r * 0.985, petals: 16, depth: r * 0.055, turn: .pi / 16), with: .color(base.color))
+        context.fill(scallop(center: center, radius: r * 0.94, petals: 16, depth: r * 0.05, turn: .pi / 16), with: .color(theme.leaf.color))
+        for i in 0..<16 {
+            let a = CGFloat(i) * .pi / 8
+            context.fill(circle(CGPoint(x: c + r * 0.925 * cos(a), y: c + r * 0.925 * sin(a)), r * 0.03), with: .color(base.color))
+        }
+        context.fill(circle(center, r * 0.855), with: .color(theme.gold.color))
+        context.fill(circle(center, r * 0.84), with: .color(theme.lapis.color))
+        context.stroke(circle(center, r * 0.8), with: .color(theme.leaf.color.opacity(0.7)), lineWidth: r * 0.006)
+        for y in [c - r * 0.52, c + r * 0.52] {
+            context.fill(eightPointStar(center: CGPoint(x: c, y: y), radius: r * 0.085), with: .color(theme.leaf.color))
+            context.fill(circle(CGPoint(x: c, y: y), r * 0.029), with: .color(theme.lapis.color))
+            for d in [-1, 1] as [CGFloat] {
+                let line = Path { $0.move(to: CGPoint(x: c + d * r * 0.14, y: y)); $0.addLine(to: CGPoint(x: c + d * r * 0.42, y: y)) }
+                context.stroke(line, with: .color(theme.leaf.color), style: StrokeStyle(lineWidth: r * 0.012, lineCap: .round))
+            }
+        }
+        let size = min(r * 1.2 / name.box.width, r * 0.52 / name.box.height)
+        name.fill(context, left: c - name.box.midX * size, baseline: c - name.box.midY * size, size: size, with: .color(theme.paleLeaf.color))
     }
 
     /// The rosette that closes an ayah.

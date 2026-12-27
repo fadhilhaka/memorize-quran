@@ -60,6 +60,11 @@ final class Stage {
     private var veil = Glide(0, 7), peek = Glide(0, 14), wash = Glide(1, 10)
     private var threads: [Thread] = []
     private var lastWord = 0
+    /// How far the ink of each word has come.
+    private var inked: [Double] = []
+    /// How far each line that stands in for a word has filled.
+    private var paced: [Double] = []
+    private var isReturning = false
     private var blocks: [Int: AyahBlock] = [:], pages: [Surah: PageLayout] = [:], panels: [Surah: Image] = [:]
     private var shownSurah: Surah?
     /// How far a finger has moved a long ayah away from the reciter's line.
@@ -67,7 +72,7 @@ final class Stage {
 
     var isOpen: Bool { open.target == 1 }
     var isStill: Bool {
-        [open, index, follow, level, veil, peek, wash].allSatisfy(\.isStill) && threads.isEmpty && drag == nil
+        [open, index, follow, level, veil, peek, wash].allSatisfy(\.isStill) && threads.allSatisfy(\.isOn) && drag == nil && inked.allSatisfy { $0 == 0 || $0 == 1 || moment.hasStarted }
     }
     private var column: CGFloat { min(460, size.width - 48) }
     private var room: CGFloat { size.height - top - bottom }
@@ -179,7 +184,7 @@ final class Stage {
             index.jump(Double(now.ayah - 1)); follow.jump(0); open.jump(0)
             threads = []
         }
-        if now.ayah != moment.ayah || now.surah != moment.surah { wash.jump(0.2); wash.target = 1; lastWord = 0; look = 0 }
+        if now.ayah != moment.ayah || now.surah != moment.surah { wash.jump(0.2); wash.target = 1; lastWord = 0; look = 0; inked = []; paced = [] }
         moment = now
         guard let text, text.verses.indices.contains(now.ayah - 1) else { return }
         let i = now.ayah - 1, words = text.verses[i], isTimed = words.contains { $0.reading.timing != nil }
@@ -191,8 +196,19 @@ final class Stage {
         }
         // Upcoming words wait in a lighter ink while the reciter is on his way to them.
         let isUnderWay = now.hasStarted && (now.isPlaying || now.milliseconds > 0 || now.phase != .listen)
-        level.target = isUnderWay && isTimed && now.phase != .recall ? Self.rest + 0.06 : 1
+        // Behind the lines of your turn they are got ready, so that they come back in that lighter ink.
         veil.target = options.hidesOnMyTurn && isUnderWay && now.phase == .recall ? 1 : 0
+        level.target = isUnderWay && isTimed && (now.phase != .recall || veil.target == 1 && veil.value > 0.98) ? Self.rest + 0.06 : 1
+        // Ink comes with the voice at once. When the reciter goes back, it draws back quickly instead of vanishing.
+        if inked.count != words.count { inked = words.map { _ in 0 } }
+        let fade = 1 - exp(-time * 11)
+        for j in words.indices {
+            let wanted = level.target == 1 ? 1 : now.phase == .recall ? 0 : said(j), next = inked[j] + (wanted - inked[j]) * fade
+            inked[j] = wanted >= inked[j] || options.calm ? wanted : next < 0.004 ? 0 : next
+        }
+        if now.phase == .recall { paced = words.indices.map(said) }
+        // The words leave from the right, and come back from the right as well.
+        if veil.value > 0.98 || veil.value < 0.02 { isReturning = veil.target == 0 && veil.value > 0.5 }
         let current = currentWord(words)
         if let current { lastWord = current } else if now.milliseconds < 50, now.phase == .listen { lastWord = 0 }
         if open.value > 0 || open.target > 0 {
@@ -299,7 +315,7 @@ final class Stage {
 
     func draw(_ context: GraphicsContext) {
         let z = open.value, middle = size.width / 2, right = middle + column / 2, pageTop = top - 10 - scroll
-        let sections = sections(), leaving = clamp(1 - z * 4), arriving = clamp(z * 2.2 - 1.2), lift = eased(z * 1.08 - 0.08)
+        let sections = sections(), leaving = clamp(1 - z * 2.8), arriving = clamp(z * 3 - 1.9), lift = eased(z * 1.08 - 0.08)
         let active = moment.ayah - 1
         for section in sections where leaving > 0 {
             let y = pageTop + section.top
@@ -352,7 +368,7 @@ final class Stage {
         for thread in threads {
             guard let place = places[thread.ayah] else { continue }
             let block = block(thread.ayah), y = place.y + block.above + CGFloat(thread.line) * block.step + block.below + 1
-            let strength = thread.strength * arriving * place.open * openEdge(thread.ayah, block, place, y - 20)
+            let strength = thread.strength * clamp(z * 5 - 4) * place.open * openEdge(thread.ayah, block, place, y - 20)
             let line = Path(roundedRect: CGRect(x: middle - thread.center - thread.width / 2, y: y, width: thread.width, height: 2.6), cornerRadius: 1.3)
             context.fill(line, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)))
         }
@@ -370,9 +386,9 @@ final class Stage {
         guard edge > 0.003, let word = text?.verses[ayah][i] else { return }
         let block = block(ayah), isOwn = ayah == moment.ayah - 1, on = place.open * lift
         let order = block.words.count > 1 ? Double(i) / Double(block.words.count - 1) : 0
-        let hidden = isOwn ? eased(veil.value * 1.6 - order * 0.6) : 0, covered = hidden * (1 - peek.value)
-        let ground = mix(1, mix(Self.rest, isOwn ? level.value : 1, place.open), lift)
-        let said = isOwn && level.target < 1 ? self.said(i) : 0
+        let hidden = isOwn ? eased(veil.value * 1.6 - (isReturning ? 1 - order : order) * 0.6) : 0, covered = hidden * (1 - peek.value)
+        let ground = mix(1, mix(Self.rest, isOwn ? mix(level.value, 1, peek.value) : 1, place.open), lift)
+        let said = isOwn && i < inked.count ? inked[i] : 0
         let strength = edge * (1 - covered), ink = InkFont.quran.word(word.reading.text, marks: word.reading.marks), w = ink.width
         if strength > 0.003 {
             var c = context
@@ -404,11 +420,11 @@ final class Stage {
     private func ruled(_ context: GraphicsContext, _ i: Int, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ strength: Double) {
         let box = CGRect(x: x - width / 2, y: y, width: width, height: 2.4), line = Path(roundedRect: box, cornerRadius: 1.2)
         context.fill(line, with: .color(theme.ink(theme.ink, 0.16 * strength)))
-        let part = moment.phase == .recall ? said(i) : 0
+        let part = i < paced.count ? paced[i] : 0
         guard part > 0 else { return }
-        var c = context
-        c.clip(to: line)
-        c.fill(Path(CGRect(x: box.maxX - width * part, y: y, width: width * part, height: 2.4)), with: .color(theme.ink(theme.you, 0.9 * strength)))
+        let filled = min(width, 2.4 + (width - 2.4) * part)
+        context.fill(Path(roundedRect: CGRect(x: box.maxX - filled, y: y, width: filled, height: 2.4), cornerRadius: 1.2),
+                     with: .color(theme.ink(theme.you, 0.9 * strength * clamp(part * 20))))
     }
 
     private func mark(_ context: GraphicsContext, _ ayah: Int, _ center: CGPoint, _ diameter: CGFloat, _ strength: Double) {
@@ -439,8 +455,8 @@ final class Stage {
             if let old = lines[mark.line] { lines[mark.line] = (old.from, mark.center + mark.diameter / 2, old.y) }
         }
         for line in lines.values {
-            let y = base + line.y, box = CGRect(x: right - line.to - 6, y: y - layout.size * 1.22, width: line.to - line.from + 12, height: layout.size * 1.86)
-            context.fill(Path(roundedRect: box, cornerRadius: 9), with: .color(theme.leaf.color.opacity((theme.isDark ? 0.17 : 0.23) * strength * wash.value * pageEdge(y))))
+            let y = base + line.y, box = CGRect(x: right - line.to - 3.5, y: y - layout.size * 1.22, width: line.to - line.from + 7, height: layout.size * 1.86)
+            context.fill(Path(roundedRect: box, cornerRadius: 8), with: .color(theme.leaf.color.opacity((theme.isDark ? 0.17 : 0.23) * strength * wash.value * pageEdge(y))))
         }
     }
 

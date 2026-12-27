@@ -21,10 +21,6 @@ final class RecitationPlayer: ObservableObject {
     private var hasNowPlaying = false
     private var itemTokens = Set<AnyCancellable>()
     private var systemTokens = Set<AnyCancellable>()
-    private lazy var artwork: MPMediaItemArtwork? = {
-        guard let image = CoverArt.image else { return nil }
-        return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-    }()
     /// Read from the audio itself at the moment of asking, so that what is drawn follows the voice exactly.
     var elapsed: Double {
         let seconds = duration > 0 ? output.currentTime().seconds : 0
@@ -228,7 +224,7 @@ final class RecitationPlayer: ObservableObject {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
         ]
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
-        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        if let image = CoverArt.image(for: selection.surah) { info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image } }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
