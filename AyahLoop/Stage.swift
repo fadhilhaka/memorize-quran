@@ -301,14 +301,14 @@ final class Stage {
     }
 
     /// Text on the page fades out under the bars.
-    private func pageEdge(_ y: CGFloat) -> Double { clamp((y - top + 40) / 34) * clamp((size.height - bottom + 20 - y) / 60) }
+    private func pageEdge(_ y: CGFloat) -> Double { clamp((y - top + 6) / 24) * clamp((size.height - bottom + 20 - y) / 60) }
 
     /// A long ayah fades line by line. Any other is shown whole or not at all, so that none is cut by the edge.
     private func openEdge(_ ayah: Int, _ block: AyahBlock, _ place: Place, _ y: CGFloat) -> Double {
         if block.height > room - 40, place.open > 0.02 { return clamp((y - top - 14) / 52) * clamp((size.height - bottom - 14 - y) / 52) }
         if ayah == moment.ayah - 1, drag == nil { return 1 }
         let shown = clamp((place.y + 4 - top + 10) / 34) * clamp((size.height - bottom + 8 - place.y - place.height) / 34)
-        return mix(shown, 1, clamp(place.open * 3 - 0.6))
+        return mix(eased(shown * 1.5 - 0.5), 1, clamp(place.open * 3 - 0.6)) // a mere trace of an ayah would look like a stain
     }
 
     // MARK: Drawing
@@ -321,7 +321,7 @@ final class Stage {
             let y = pageTop + section.top
             guard y < size.height + 60, y > -120 else { continue }
             // No heading stands alone at the foot of the page.
-            panel(context, section.text.surah, y, leaving * min(pageEdge(y + 40), pageEdge(max(y + 104, top))))
+            panel(context, section.text.surah, y, leaving * clamp((y - top + 30) / 26) * pageEdge(max(y + 104, top + 40)))
             basmalah(context, section.text, y + Self.panelHeight + 42 * options.scale, leaving * pageEdge(y + 88))
         }
         let places = z > 0.001 ? places() : [:]
@@ -463,7 +463,7 @@ final class Stage {
         }
         guard let first = rows.first?.minY, let end = rows.last?.maxY else { return }
         let full = (theme.isDark ? 0.17 : 0.23) * strength * wash.value
-        let stops = [first, top - 40, top - 6, size.height - bottom - 40, size.height - bottom + 20, end].filter { $0 >= first && $0 <= end }.sorted()
+        let stops = [first, top - 6, top + 18, size.height - bottom - 40, size.height - bottom + 20, end].filter { $0 >= first && $0 <= end }.sorted()
         let gradient = Gradient(stops: stops.map { .init(color: theme.leaf.color.opacity(full * pageEdge($0)), location: ($0 - first) / (end - first)) })
         context.fill(Path(passage: rows, radius: 8), with: .linearGradient(gradient, startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
     }

@@ -168,7 +168,8 @@ export class Stage {
   /// A neighbour is shown whole or not at all, so that no ayah is ever cut by the edge of the reading area.
   whole(f, b, own) {
     if (own) return 1;
-    const top = f.y + 4, bottom = f.y + f.h; return lerp(clamp((top - this.top + 10) / 34) * clamp((this.H - this.bottom + 8 - bottom) / 34), 1, clamp(f.a * 3 - .6));
+    const top = f.y + 4, bottom = f.y + f.h; const room = clamp((top - this.top + 10) / 34) * clamp((this.H - this.bottom + 8 - bottom) / 34);
+    return lerp(smooth(room * 1.5 - .5), 1, clamp(f.a * 3 - .6)); // a mere trace of an ayah would look like a stain
   }
   edge(y) { return clamp((y - this.top - 14) / 52) * clamp((this.H - this.bottom - 14 - y) / 52); }
 
@@ -180,7 +181,7 @@ export class Stage {
       const y = pageTop + s.y; if (y > this.H + 60 || y + 120 < 0) continue;
       const a = clamp(1 - z * 2.8), lift = 0;
       if (a <= 0) continue;
-      const e = a * Math.min(this.pageEdge(y + 40), this.pageEdge(Math.max(y + 104, this.top))); // no heading stands alone at the foot of the page
+      const e = a * clamp((y - this.top + 30) / 26) * this.pageEdge(Math.max(y + 104, this.top + 40)); // no heading stands alone at the foot of the page
       x.save(); x.globalAlpha = e; this.panel(x, mid - col / 2, y + lift, s.n); x.restore();
       if (s.s.basmala) this.basmala(x, y + lift + 54 + 42, s.s, 24, a * this.pageEdge(y + 88));
     }
@@ -216,7 +217,7 @@ export class Stage {
     if (focus) this.focusEnds(x, focus, z);
   }
   edgeOf(f, b, a, y) { const long = b.height > this.H - this.top - this.bottom - 40; return long && f.a > .02 ? this.edge(y) : this.whole(f, b, a === this.now.ayah - 1 && !this.index.hold); }
-  pageEdge(y) { return clamp((y - this.top + 40) / 34) * clamp((this.H - this.bottom + 20 - y) / 60); }
+  pageEdge(y) { return clamp((y - this.top + 6) / 24) * clamp((this.H - this.bottom + 20 - y) / 60); }
   place(b, g, f) { return { c: lerp(g.rc, g.c, f.a), y: lerp(g.ry, g.y, f.a), size: lerp(b.rest, b.size, f.a) }; }
   pageWord(x, s, w, right, base, a) {
     const y = base + w.y; a *= this.pageEdge(y - 8); if (a <= .003) return;
@@ -272,7 +273,7 @@ export class Stage {
     const S = s.p.size, rows = [...lines.values()].map(l => ({ l: right - l.l - 3.5, r: right - l.r + 3.5, t: base + l.y - S * 1.22, b: base + l.y + S * .64 }));
     x.beginPath(); for (const shape of joined(rows)) roundPolygon(x, shape, 8);
     const top = rows[0].t, bottom = rows.at(-1).b, at = y => clamp((y - top) / (bottom - top)), full = (T.dark ? .17 : .23) * a * this.wash.x, G = x.createLinearGradient(0, top, 0, bottom);
-    for (const y of [top, this.top - 40, this.top - 6, this.H - this.bottom - 40, this.H - this.bottom + 20, bottom]) if (y >= top && y <= bottom) G.addColorStop(at(y), rgba(T.leaf, full * this.pageEdge(y)));
+    for (const y of [top, this.top - 6, this.top + 18, this.H - this.bottom - 40, this.H - this.bottom + 20, bottom]) if (y >= top && y <= bottom) G.addColorStop(at(y), rgba(T.leaf, full * this.pageEdge(y)));
     x.fillStyle = G; x.fill();
   }
   focusEnds(x, focus, z) {
