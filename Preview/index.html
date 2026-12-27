@@ -17,7 +17,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--around); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
 #app { --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); position: fixed; inset: 0; margin: auto; background: var(--paper); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 @media (min-width: 560px) { #app { max-width: 430px; max-height: 900px; margin: auto; border-radius: 34px; box-shadow: 0 1px 0 #fff6 inset, 0 24px 70px #0003; } }
-canvas { display: block; width: 100%; height: 100%; }
+canvas { display: block; background: var(--paper); width: 100%; height: 100%; }
 /* Real buttons lie over the drawn ones, for the keyboard and for screen readers. Touches go to the canvas. */
 #controls button { position: absolute; padding: 0; border: 0; background: none; color: transparent; font-size: 1px; pointer-events: none; border-radius: 14px; }
 #controls button:focus-visible { outline: 2.5px solid var(--you); outline-offset: -2px; }

@@ -100,7 +100,7 @@ export class App {
     if (Math.abs(this.momentum) > 4 && !this.sheet) { stage.scroll += this.momentum * dt; this.momentum *= Math.exp(-dt * 2.6); }
     const k = 1 - Math.exp(-dt * 12);
     if (stage.scroll < 0) { stage.scroll += -stage.scroll * k; this.momentum *= .8; } else if (stage.scroll > max) { stage.scroll += (max - stage.scroll) * k; this.momentum *= .8; }
-    if (this.sheet) {
+    if (this.sheet && this.sheetHeight != null) {
       if (Math.abs(this.sheetSpeed || 0) > 4) { this.sheetScroll += this.sheetSpeed * dt; this.sheetSpeed *= Math.exp(-dt * 2.6); }
       const limit = Math.max(0, (this.sheetHeight || 0) - (this.sheetRoom || 0));
       if (this.sheetScroll < 0) this.sheetScroll += -this.sheetScroll * k; else if (this.sheetScroll > limit) this.sheetScroll += (limit - this.sheetScroll) * k;
@@ -203,10 +203,10 @@ export class App {
   }
 
   // Sheets
-  show(kind) { this.sheet = kind; this.sheetOpen.to = 1; this.sheetScroll = 0; this.sheetSpeed = 0; if (kind === 'surahs') this.sheetScroll = Math.max(0, (this.sel.surah - 4) * 62); this.onSheet?.(kind); }
+  show(kind) { this.sheet = kind; this.sheetOpen.to = 1; this.sheetScroll = 0; this.sheetSpeed = 0; this.sheetHeight = null; this.onSheet?.(kind); }
   hide() { this.sheetOpen.to = 0; this.onSheet?.(null); }
   drawSheet(x) {
-    const T = this.T, W = this.W, k = this.sheetOpen.x, tall = this.sheet === 'surahs' ? this.H - this.safe.top - 10 : Math.min(this.H - this.safe.top - 60, this.sheet === 'ayahs' ? 420 : 600), top = this.H - tall * k;
+    const T = this.T, W = this.W, k = this.sheetOpen.x, tall = this.sheet === 'surahs' ? this.H - this.safe.top - 10 : Math.min(this.H - this.safe.top - 60, this.sheet === 'ayahs' ? Math.min(470, 60 + this.gridHeight(22) + this.safe.bottom) : 600), top = this.H - tall * k;
     x.fillStyle = `rgba(12,9,4,${(T.dark ? .55 : .34) * k})`; x.fillRect(0, 0, W, this.H); this.hits = [];
     this.hit('shade', W / 2, this.H / 2, W, this.H, () => this.hide());
     K.roundRect(x, 0, top, W, tall + 60, 26); x.fillStyle = T.dark ? T.paper2 : T.white; x.fill();
@@ -214,6 +214,10 @@ export class App {
     K.roundRect(x, W / 2 - 18, top + 8, 36, 4.5, 2.25); x.fillStyle = rgba(T.ink, .16); x.fill();
     text(x, { surahs: 'Surahs', ayahs: this.info().name, reading: 'Reading' }[this.sheet], W / 2, top + 40, 'serifb', 19, T.ink, .5);
     const m = 22, head = this.sheet === 'surahs' ? 108 : 60, room = tall - head; this.sheetRoom = room - 10; this.sheetTop = top + head;
+    if (this.sheetHeight == null) { // it opens with what is chosen in the middle
+      const [all, at] = this.sheet === 'surahs' ? [114 * 62 + 44, this.sel.surah * 62 - 31] : this.sheet === 'ayahs' ? [this.gridHeight(m), this.gridTop(m, this.sel.ayah - 1)] : [1e6, 0];
+      this.sheetHeight = all; this.sheetScroll = clamp(at - this.sheetRoom / 2, 0, Math.max(0, all - this.sheetRoom));
+    }
     if (this.sheet === 'surahs') { K.roundRect(x, m, top + 58, W - 2 * m, 38, 12); x.fillStyle = rgba(T.ink, T.dark ? .09 : .055); x.fill(); icon(x, 'search', m + 20, top + 77, 17, T.soft); if (!this.query) text(x, 'Name, number or 2:255', m + 37, top + 81.7, 'sans', 14.5, T.soft); else if (!this.typing) text(x, this.query, m + 37, top + 81.7, 'sans', 14.5, T.ink); this.searchBox = { l: m, t: top + 58, w: W - 2 * m, h: 38 }; }
     x.save(); x.beginPath(); x.rect(0, top + head, W, room); x.clip(); this[this.sheet + 'List'](x, m, top + head - this.sheetScroll, top + head); x.restore();
     if (this.sheetScroll > 1) { x.fillStyle = rgba(T.ink, .09); x.fillRect(0, top + head, W, .5); }
@@ -221,7 +225,7 @@ export class App {
   row(id, y, h, act, min) { if (y + h > min && y < this.H) { const cy = Math.max(y, min); this.hits.push({ id, l: 0, t: cy, r: this.W, b: y + h, act }); if (!this.press.has(id)) this.press.set(id, new Spring(0, 22)); return this.press.get(id).x; } return 0; }
   found() { return find(this.query); }
   surahsList(x, m, y, min) {
-    const T = this.T, W = this.W, h = 62, f = this.found(); this.sheetHeight = f.surahs.length * h + 40; y += 4;
+    const T = this.T, W = this.W, h = 62, f = this.found(); this.sheetHeight = f.surahs.length * h + 44; y += 4;
     f.surahs.forEach((s, i) => {
       const t = y + i * h; if (t + h < min || t > this.H) return;
       const here = s.n === this.sel.surah, p = this.row('s' + s.n, t, h, () => this.go(s.n, f.ayah || 1), min);
@@ -233,8 +237,11 @@ export class App {
     });
     if (!f.surahs.length) text(x, 'No surah matches “' + this.query + '”.', W / 2, min + 60, 'sans', 14.5, T.soft, .5);
   }
+  grid(m) { const cols = Math.floor((this.W - 2 * m + 10) / 62), g = 10; return { cols, g, w: (this.W - 2 * m - (cols - 1) * g) / cols }; }
+  gridHeight(m) { const { cols, g, w } = this.grid(m); return Math.ceil(this.info().count / cols) * (w + g) + 26; }
+  gridTop(m, i) { const { cols, g, w } = this.grid(m); return Math.floor(i / cols) * (w + g) + w / 2; }
   ayahsList(x, m, y, min) {
-    const T = this.T, n = this.info().count, cols = Math.floor((this.W - 2 * m + 10) / 62), g = 10, w = (this.W - 2 * m - (cols - 1) * g) / cols; this.sheetHeight = Math.ceil(n / cols) * (w + g) + 20;
+    const T = this.T, n = this.info().count, { cols, g, w } = this.grid(m); this.sheetHeight = this.gridHeight(m);
     for (let i = 0; i < n; i++) {
       const cx = m + (i % cols) * (w + g) + w / 2, cy = y + 6 + Math.floor(i / cols) * (w + g) + w / 2, here = i + 1 === this.sel.ayah; if (cy + w < min || cy - w > this.H) continue;
       this.hits.push({ id: 'a' + i, l: cx - w / 2, r: cx + w / 2, t: Math.max(min, cy - w / 2), b: cy + w / 2, act: () => { this.select(i + 1); this.hide(); } });

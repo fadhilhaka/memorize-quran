@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AE470000000000000000001E /* PageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000001E /* PageTests.swift */; };
 		AE4700000000000000000010 /* Conductor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000010 /* Conductor.swift */; };
 		AE4700000000000000000011 /* CoverArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000011 /* CoverArt.swift */; };
 		AE4700000000000000000012 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000012 /* Ink.swift */; };
@@ -75,6 +76,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AE480000000000000000001E /* PageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTests.swift; sourceTree = "<group>"; };
 		AE4800000000000000000010 /* Conductor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conductor.swift; sourceTree = "<group>"; };
 		AE4800000000000000000011 /* CoverArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverArt.swift; sourceTree = "<group>"; };
 		AE4800000000000000000012 /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ink.swift; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 			children = (
 				D4B72699F30589FB462F4CD1 /* RecitationTests.swift */,
 				AE480000000000000000000C /* QuranDataTests.swift */,
+				AE480000000000000000001E /* PageTests.swift */,
 			);
 			path = AyahLoopTests;
 			sourceTree = "<group>";
@@ -352,6 +355,7 @@
 			files = (
 				09BD1F70FE8169D7ECBFF0A7 /* RecitationTests.swift in Sources */,
 				AE470000000000000000000C /* QuranDataTests.swift in Sources */,
+				AE470000000000000000001E /* PageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

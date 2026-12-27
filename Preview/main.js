@@ -5,7 +5,7 @@ import { Recitation } from './recitation.js';
 import { surah, isShaped } from './text.js';
 
 const here = new URL('./', import.meta.url), readings = new URL('../AyahLoop/Readings/', here), $ = s => document.querySelector(s);
-const root = $('#app'), canvas = $('canvas'), query = $('#query'), controls = $('#controls'), x = canvas.getContext('2d', { alpha: false });
+const root = $('#app'), canvas = $('canvas'), query = $('#query'), controls = $('#controls'), x = canvas.getContext('2d');
 const json = async url => { const r = await fetch(url); if (!r.ok) throw Error(r.status + ' ' + url); return r.json(); };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('ayah-loop')) || {}; } catch { return {}; } })();
 
@@ -24,7 +24,6 @@ async function start() {
   const { surah: first = 112, ayah = 1, mode, hints, tajwid, hide } = saved;
   if (mode) app.mode = mode; for (const [k, v] of Object.entries({ hints, tajwid, hide })) if (v !== undefined) app.stage[k] = v;
   await app.open(K.core.surahs[first - 1] ? first : 112, ayah);
-  $('#message').remove();
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)');
   let scale = 1, last = 0, asked = false;
@@ -38,7 +37,7 @@ async function start() {
   function theme() { const t = document.documentElement.dataset.theme; app.setTheme(t === 'dark' || t === 'light' ? t : dark.matches ? 'dark' : 'light'); wake(); }
   function frame(now) {
     const dt = last ? Math.min(.1, (now - last) / 1000) : 1 / 60; last = now;
-    app.calm = calm.matches; app.step(dt); x.setTransform(scale, 0, 0, scale, 0, 0); app.draw(x); mirror();
+    app.calm = calm.matches; app.step(dt); x.setTransform(scale, 0, 0, scale, 0, 0); app.draw(x); mirror(); $('#message')?.remove();
     if (app.isStill) { asked = false; save(); } else requestAnimationFrame(frame);
   }
   // In a hidden tab nothing is drawn, but the next ayah still has to follow.

@@ -180,7 +180,7 @@ export class Stage {
       const y = pageTop + s.y; if (y > this.H + 60 || y + 120 < 0) continue;
       const a = clamp(1 - z * 2.8), lift = 0;
       if (a <= 0) continue;
-      const e = a * this.pageEdge(y + 40);
+      const e = a * Math.min(this.pageEdge(y + 40), this.pageEdge(Math.max(y + 104, this.top))); // no heading stands alone at the foot of the page
       x.save(); x.globalAlpha = e; this.panel(x, mid - col / 2, y + lift, s.n); x.restore();
       if (s.s.basmala) this.basmala(x, y + lift + 54 + 42, s.s, 24, a * this.pageEdge(y + 88));
     }
@@ -216,7 +216,7 @@ export class Stage {
     if (focus) this.focusEnds(x, focus, z);
   }
   edgeOf(f, b, a, y) { const long = b.height > this.H - this.top - this.bottom - 40; return long && f.a > .02 ? this.edge(y) : this.whole(f, b, a === this.now.ayah - 1 && !this.index.hold); }
-  pageEdge(y) { return clamp((y - this.top + 40) / 34) * clamp((this.H - this.bottom + 40 - y) / 70); }
+  pageEdge(y) { return clamp((y - this.top + 40) / 34) * clamp((this.H - this.bottom + 20 - y) / 60); }
   place(b, g, f) { return { c: lerp(g.rc, g.c, f.a), y: lerp(g.ry, g.y, f.a), size: lerp(b.rest, b.size, f.a) }; }
   pageWord(x, s, w, right, base, a) {
     const y = base + w.y; a *= this.pageEdge(y - 8); if (a <= .003) return;
@@ -272,7 +272,7 @@ export class Stage {
     const S = s.p.size, rows = [...lines.values()].map(l => ({ l: right - l.l - 3.5, r: right - l.r + 3.5, t: base + l.y - S * 1.22, b: base + l.y + S * .64 }));
     x.beginPath(); for (const shape of joined(rows)) roundPolygon(x, shape, 8);
     const top = rows[0].t, bottom = rows.at(-1).b, at = y => clamp((y - top) / (bottom - top)), full = (T.dark ? .17 : .23) * a * this.wash.x, G = x.createLinearGradient(0, top, 0, bottom);
-    for (const y of [top, this.top - 40, this.top - 6, this.H - this.bottom - 30, this.H - this.bottom + 40, bottom]) if (y >= top && y <= bottom) G.addColorStop(at(y), rgba(T.leaf, full * this.pageEdge(y)));
+    for (const y of [top, this.top - 40, this.top - 6, this.H - this.bottom - 40, this.H - this.bottom + 20, bottom]) if (y >= top && y <= bottom) G.addColorStop(at(y), rgba(T.leaf, full * this.pageEdge(y)));
     x.fillStyle = G; x.fill();
   }
   focusEnds(x, focus, z) {
@@ -284,7 +284,7 @@ export class Stage {
     }
     if (this.before !== null) { // above the first ayah: the surah's own opening
       const s = this.text, y = this.before;
-      if (s.basmala) { const e = clamp((y - 76 - this.top + 10) / 34) * a * REST; if (e > .01) this.basmala(x, y - 34, s, 24, e); }
+      if (s.basmala) { const e = clamp((y - 76 - this.top + 10) / 34) * clamp(z * 5 - 4) * REST; if (e > .01) this.basmala(x, y - 34, s, 24, e); }
       const p = y - (s.basmala ? 142 : 82), e = clamp((p - this.top + 8) / 30) * a * .9;
       if (e > .01) { x.save(); x.globalAlpha = e; this.panel(x, this.W / 2 - this.col / 2, p, this.surah); x.restore(); }
     }

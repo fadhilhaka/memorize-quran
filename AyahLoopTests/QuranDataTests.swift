@@ -68,7 +68,14 @@ final class QuranDataTests: XCTestCase {
         XCTAssertEqual(basmalah.count, 4)
         for surah in Surah.allCases where surah != .fatihah {
             XCTAssertNotEqual(Array(book.words(surah, 1).map(\.text).prefix(4)), basmalah, surah.info.name)
+            // It stands above the first ayah instead, except for At-Tawbah. In two surahs the text writes its first letter with a shaddah.
+            let line = try XCTUnwrap(book.page(surah)).basmalah?.components(separatedBy: " ")
+            if surah.rawValue == 9 { XCTAssertNil(line) } else {
+                XCTAssertEqual(line?.dropFirst().map { $0 }, Array(basmalah.dropFirst()), surah.info.name)
+                XCTAssertEqual(line?.first?.unicodeScalars.filter { $0 != "\u{651}" }.map(\.value), basmalah[0].unicodeScalars.map(\.value), surah.info.name)
+            }
         }
+        XCTAssertNil(book.page(.fatihah)?.basmalah)
         let naml = try XCTUnwrap(Surah(rawValue: 27))
         XCTAssertEqual(book.words(naml, 30).suffix(4).map(\.text), basmalah) // the letter of Sulayman keeps its own
     }
