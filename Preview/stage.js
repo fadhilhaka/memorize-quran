@@ -211,7 +211,7 @@ export class Stage {
     for (const s of sections) {
       const base = pageTop + s.start, own = s.n === this.surah; if (!own && (base > this.H + 60 || base + s.p.height < this.top - 100)) continue;
       const rows = []; for (let i = 0; i < s.p.lines; i++) { const y = base + (i + 1) * PITCH * s.p.size; if (y > this.top - 60 && y < this.H + 60) rows[i] = this.row(s, i, base); }
-      if (own && z < .34) this.drawWash(x, s, base, right, 1 - z * 3, rows);
+      if (own && leaving > 0) this.drawWash(x, s, base, right, leaving, rows);
       const lift = own && focus && this.lifts(s), t = smooth(clamp((z - .14) / .86)), onPage = new Set();
       for (const w of s.p.words) {
         const row = rows[w.line]; if (row === undefined) continue;
@@ -294,6 +294,7 @@ export class Stage {
     const T = this.T, S = s.p.size, lines = new Map(); if (a <= .003) return;
     for (const w of s.p.words) if (ayah === null || w.a === ayah) { const l = lines.get(w.line) || { line: w.line, r: w.r, l: 0, y: w.y }; l.l = Math.max(l.l, w.r + w.w); l.r = Math.min(l.r, w.r); lines.set(w.line, l); }
     for (const m of s.p.marks) if (ayah === null || m.a === ayah) lines.get(m.line).l = Math.max(lines.get(m.line).l, m.r + m.d / 2);
+    for (const l of lines.values()) if (l.l > this.col - S * .3) l.l = this.col; // a line that ends with an ayah mark reaches the edge as well
     const rows = [...lines.values()].filter(l => seen[l.line] !== undefined).map(l => ({ a: seen[l.line], l: right - l.l - 3.5, r: right - l.r + 3.5, t: base + l.y - S * 1.26, b: base + l.y + S * .78 })); if (!rows.length) return;
     const top = rows[0].t, bottom = rows.at(-1).b, at = y => clamp((y - top) / (bottom - top)), full = (T.dark ? .5 : .24) * a, G = x.createLinearGradient(0, top, 0, bottom);
     for (const q of rows) for (const y of [q.t, q.b]) G.addColorStop(at(y), rgba(T.dark ? '#2B4C88' : T.leaf, full * q.a));

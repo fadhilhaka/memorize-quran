@@ -377,7 +377,7 @@ final class Stage {
                 let y = base + CGFloat(i + 1) * PageLayout.pitch * layout.size
                 if y > top - 60, y < size.height + 60 { rows[i] = row(i, section, base) }
             }
-            if isOwn, z < 0.34 { washes(context, layout, base, right, 1 - z * 3, rows) }
+            if isOwn, leaving > 0 { washes(context, layout, base, right, leaving, rows) }
             let isLifted = isOwn && places[active] != nil && lifts(section), lift = eased((z - 0.14) / 0.86)
             var lifted = false
             for word in layout.words {
@@ -523,7 +523,8 @@ final class Stage {
             if let old = lines[mark.line] { lines[mark.line] = (old.from, max(old.to, mark.center + mark.diameter / 2), old.y) }
         }
         let rows = lines.sorted { $0.key < $1.key }.compactMap { number, line in
-            seen[number].map { (box: CGRect(x: right - line.to - 3.5, y: base + line.y - layout.size * 1.26, width: line.to - line.from + 7, height: layout.size * 2.04), part: $0) }
+            let to = line.to > column - layout.size * 0.3 ? column : line.to // a line that ends with an ayah mark reaches the edge as well
+            return seen[number].map { (box: CGRect(x: right - to - 3.5, y: base + line.y - layout.size * 1.26, width: to - line.from + 7, height: layout.size * 2.04), part: $0) }
         }
         guard let first = rows.first?.box.minY, let end = rows.last?.box.maxY else { return }
         let tone = theme.isDark ? Tone(0x2B4C88) : theme.leaf, full = (theme.isDark ? 0.5 : 0.24) * strength
