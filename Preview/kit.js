@@ -12,6 +12,7 @@ function outline(face, id) {
   let p = cache.get(key);
   if (p === undefined) {
     const d = face === 'quran' ? core.quran[id] : face === 'kufi' ? core.kufi[id] : core.latin[face].g[id]?.[0];
+    if (!d && !core.latin[face]) throw Error('A letter has no shape: ' + key); // better no page than one with a letter missing
     p = d ? new env.Path2D(d) : null;
     cache.set(key, p);
   }
@@ -47,7 +48,7 @@ export function runPath(run, face = 'quran', keep) {
   const table = core[face]; let d = '';
   for (let i = 0; i < run.g.length; i += 4) {
     if (keep && !keep(run.g[i + 3])) continue;
-    const o = table[run.g[i]]; if (o) d += shifted(o, run.g[i + 1], run.g[i + 2]);
+    const o = table[run.g[i]]; if (!o) throw Error('A letter has no shape: ' + face + ' ' + run.g[i]); d += shifted(o, run.g[i + 1], run.g[i + 2]);
   }
   return d ? new env.Path2D(d) : null;
 }
