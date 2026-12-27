@@ -145,12 +145,12 @@ final class QuranDataTests: XCTestCase {
         XCTAssertEqual(hud.start(ofWord: gap), before.lowerBound)
         XCTAssertEqual(hud.start(ofWord: 99), 0)
         func active(_ milliseconds: Int) -> Int? {
-            ReadingPosition(mode: .listen, elapsed: Double(milliseconds) / 1000, duration: 60).wordIndex(in: hud)
+            ReadingPosition.wordIndex(at: milliseconds, in: hud)
         }
         XCTAssertEqual(active(before.lowerBound), gap - 1)
         XCTAssertNil(active(before.upperBound + 5))
         let yunus = book.words(try XCTUnwrap(Surah(rawValue: 10)), 1)
-        XCTAssertNil(ReadingPosition(mode: .listen, elapsed: 1, duration: 10).wordIndex(in: yunus))
+        XCTAssertNil(ReadingPosition.wordIndex(at: 1000, in: yunus))
         XCTAssertEqual(yunus.start(ofWord: 2), 0)
     }
 

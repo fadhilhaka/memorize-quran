@@ -4,7 +4,7 @@ export let core = null;
 const cache = new Map();
 export function useCore(data) {
   const run = ([a, l, t, r, b, ...g]) => ({ a, b: [l, t, r, b], g }); // width, box and glyphs of a shaped run
-  core = { ...data, digits: data.digits.map(run), surahs: data.surahs.map(s => ({ ...s, title: run(s.title), short: run(s.short) })) };
+  core = { ...data, digits: data.digits.map(run), surahs: data.surahs.map(s => ({ ...s, name: s.name.replace(/(^|[ -])'/g, '$1\u2018').replaceAll("'", '\u2019'), title: run(s.title), short: run(s.short) })) };
   cache.clear();
 }
 function outline(face, id) {
@@ -113,13 +113,13 @@ export function roundRect(x, l, t, w, h, r) {
 
 export const themes = {
   light: {
-    dark: false, paper: '#FBF5E9', paper2: '#F4EBD8', ink: '#221B13', soft: '#6E6250', faint: '#E6DAC2', gold: '#9A6B1F', leaf: '#D3A84E', leaf2: '#F0D79A',
+    dark: false, paper: '#FBF5E9', paper2: '#F4EBD8', ink: '#221B13', soft: '#6E6250', faint: '#E6DAC2', dots: '#C2AF86', wait: '#A98A56', gold: '#9A6B1F', leaf: '#D3A84E', leaf2: '#F0D79A',
     lapis: '#1F3D70', lapis2: '#172F59', red: '#A93A22', white: '#FFFDF6', button: '#221B13', onButton: '#FBF5E9',
-    rules: { link: '#6B6A66', madd: '#1F4FA8', echo: '#B0281F', nasal: '#A15A00', soften: '#7B3A8C', merge: '#1B7350', iqlab: '#77670A', silent: '#8A857B' },
+    rules: { link: '#6B6A66', madd2: '#2F7DB8', madd: '#1D4BA6', madd6: '#15235F', echo: '#B0281F', nasal: '#A15A00', soften: '#7B3A8C', merge: '#3D7A24', join: '#0C7772', iqlab: '#77670A', silent: '#8A857B' },
   },
   dark: {
-    dark: true, paper: '#0F1420', paper2: '#161C2B', ink: '#F2E9D8', soft: '#A9A392', faint: '#2A3142', gold: '#D9B469', leaf: '#D9B469', leaf2: '#F3DDA6',
+    dark: true, paper: '#0F1420', paper2: '#161C2B', ink: '#F2E9D8', soft: '#A9A392', faint: '#2A3142', dots: '#57617A', wait: '#8C7B57', gold: '#D9B469', leaf: '#D9B469', leaf2: '#F3DDA6',
     lapis: '#22437A', lapis2: '#182F59', red: '#E0705A', white: '#FBF3E2', button: '#F2E9D8', onButton: '#0F1420',
-    rules: { link: '#A3A8B0', madd: '#8DB4FF', echo: '#FF8E86', nasal: '#F2AE62', soften: '#DDA0EA', merge: '#6FD3A6', iqlab: '#DCC85E', silent: '#8C93A0' },
+    rules: { link: '#A3A8B0', madd2: '#A6D4F5', madd: '#7FA8FF', madd6: '#6E7BFF', echo: '#FF8E86', nasal: '#F2AE62', soften: '#DDA0EA', merge: '#9AD271', join: '#5FCFC4', iqlab: '#DCC85E', silent: '#8C93A0' },
   },
 };

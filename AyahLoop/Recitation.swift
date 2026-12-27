@@ -2,10 +2,10 @@ import AVFoundation
 
 struct Recitation {
     let asset: AVMutableComposition
-    let duration: Double
+    let timeline: Timeline
     enum Failure: Error { case unavailable, notDownloaded }
 
-    static func make(_ selection: Selection, from library: RecordingLibrary = .shared) async throws -> Recitation {
+    static func make(_ selection: Selection, pace: Double = TurnTime.longer.pace, from library: RecordingLibrary = .shared) async throws -> Recitation {
         guard selection.valid else { throw Failure.unavailable }
         // A surah plays only when every one of its ayahs is here, so a gap can never pass unnoticed.
         guard library.isComplete(selection.surah) else { throw Failure.notDownloaded }
@@ -17,12 +17,9 @@ struct Recitation {
         let range = try await source.load(.timeRange)
         let d = range.duration
         guard d.isNumeric, d.seconds > 0 else { throw Failure.unavailable }
-        try track.insertTimeRange(range, of: source, at: .zero)
-        if selection.mode == .practice {
-            // The recall interval lives on the media timeline so it pauses and resumes with the recording.
-            track.insertEmptyTimeRange(CMTimeRange(start: d, duration: d))
-            try track.insertTimeRange(range, of: source, at: d + d)
-        }
-        return Recitation(asset: result, duration: d.seconds * (selection.mode == .practice ? 3 : 1))
+        // The silences, your turn among them, live on the media timeline, so they pause and resume with the recording.
+        let timeline = Timeline(mode: selection.mode, clip: d.seconds, pace: pace)
+        for start in timeline.voices { try track.insertTimeRange(range, of: source, at: CMTime(seconds: start, preferredTimescale: d.timescale)) }
+        return Recitation(asset: result, timeline: timeline)
     }
 }

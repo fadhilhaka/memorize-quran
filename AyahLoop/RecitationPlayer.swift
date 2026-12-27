@@ -10,12 +10,24 @@ final class RecitationPlayer: ObservableObject {
     @Published private(set) var isPlaying = false
     /// Whether the chosen ayah is open. Playing opens it, and it closes at the end of the surah.
     @Published private(set) var hasStarted = false
+    /// Whether a surah has just been recited to its end.
+    @Published private(set) var isComplete = false
+    /// Whether your turn is over and waits for you to go on.
+    @Published private(set) var isResting = false
+    /// How many times this ayah has been started, counting from 1.
+    @Published private(set) var round = 1
     @Published private(set) var problem: String?
+    /// How often an ayah is practiced before the next one. 0 is without end.
+    @Published var rounds: Int { didSet { defaults.set(rounds, forKey: "rounds") } }
+    @Published var turnTime: TurnTime { didSet { if turnTime != oldValue { defaults.set(turnTime.rawValue, forKey: "turnTime"); beginAgain() } } }
     private let output: AVPlayer
     private let defaults: UserDefaults
     private let library: RecordingLibrary
     private let systemPlayback: Bool
-    private(set) var duration = 0.0
+    private(set) var timeline: Timeline?
+    /// While someone peeks, their turn stands still.
+    private var isHeld = false, holds = 0
+    private var restMark: Any?
     private var generation = 0
     private var shouldResume = false
     private var ownsSession = false
@@ -24,12 +36,16 @@ final class RecitationPlayer: ObservableObject {
     private var systemTokens = Set<AnyCancellable>()
     /// Read from the audio itself at the moment of asking, so that what is drawn follows the voice exactly.
     var elapsed: Double {
-        let seconds = duration > 0 ? output.currentTime().seconds : 0
-        return seconds.isFinite ? min(duration, max(0, seconds)) : 0
+        guard let timeline else { return 0 }
+        let seconds = output.currentTime().seconds
+        return seconds.isFinite ? min(isResting ? timeline.turn - 0.001 : timeline.end, max(0, seconds)) : 0
     }
-    var progress: Double { duration > 0 ? elapsed / duration : 0 }
-    var readingPosition: ReadingPosition {
-        ReadingPosition(mode: selection.mode, elapsed: elapsed, duration: duration)
+    var progress: Double { timeline.map { elapsed / $0.end } ?? 0 }
+    var position: ReadingPosition { ReadingPosition(timeline, elapsed: elapsed) }
+    /// The ayah after this one, or once a surah is complete the next surah.
+    var next: Selection? {
+        guard isComplete else { return selection.moved(by: 1) }
+        return Surah(rawValue: selection.surah.rawValue + 1).map { Selection(surah: $0, mode: selection.mode) }
     }
 
     init(output: AVPlayer, defaults: UserDefaults, library: RecordingLibrary = .shared, systemPlayback: Bool = false) {
@@ -38,6 +54,8 @@ final class RecitationPlayer: ObservableObject {
         self.library = library
         self.systemPlayback = systemPlayback
         selection = Selection.restore(defaults.data(forKey: "selection"))
+        rounds = min(3, max(0, defaults.object(forKey: "rounds") as? Int ?? 1))
+        turnTime = TurnTime(rawValue: defaults.object(forKey: "turnTime") as? Int ?? 1) ?? .longer
         if systemPlayback { connectSystem() }
     }
 
@@ -45,6 +63,8 @@ final class RecitationPlayer: ObservableObject {
     func select(_ choice: Selection, play autoplay: Bool) async -> Bool {
         guard choice.valid else { return false }
         clearItem()
+        round = 1
+        isComplete = false
         if choice.surah != selection.surah, !autoplay { hasStarted = false }
         selection = choice
         defaults.set(try? JSONEncoder().encode(choice), forKey: "selection")
@@ -56,20 +76,23 @@ final class RecitationPlayer: ObservableObject {
 
     @discardableResult
     func play() async -> Bool {
-        await start(offsetMS: nil)
+        await start(at: nil)
     }
 
     @discardableResult
     func play(fromWord index: Int, in verse: Selection) async -> Bool {
         guard selection == verse, verse.words.indices.contains(index) else { return false }
-        let startMS = verse.words.start(ofWord: index)
+        let start = Timeline.lead + Double(verse.words.start(ofWord: index)) / 1000
         clearItem()
-        return await start(offsetMS: startMS)
+        return await self.start(at: start)
     }
 
-    private func start(offsetMS: Int?) async -> Bool {
+    private func start(at seconds: Double?) async -> Bool {
         shouldResume = false
         if isPlaying { return true }
+        isResting = false
+        isHeld = false
+        isComplete = false
         generation += 1
         let ticket = generation
         hasStarted = true
@@ -77,15 +100,16 @@ final class RecitationPlayer: ObservableObject {
         problem = nil
         do {
             if output.currentItem == nil {
-                let clip = try await Recitation.make(selection, from: library)
+                let clip = try await Recitation.make(selection, pace: turnTime.pace, from: library)
                 guard generation == ticket else { return false }
-                duration = clip.duration
+                timeline = clip.timeline
                 let item = AVPlayerItem(asset: clip.asset)
                 observe(item)
                 output.replaceCurrentItem(with: item)
+                if turnTime == .untilTapped, selection.mode == .practice { rest(at: clip.timeline.turn, in: item) }
             }
-            if let offsetMS {
-                let time = CMTime(value: Int64(offsetMS), timescale: 1000)
+            if let seconds {
+                let time = CMTime(seconds: seconds, preferredTimescale: 44_100)
                 let landed = await output.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
                 guard generation == ticket else { return false }
                 guard landed else { fail(); return false }
@@ -116,7 +140,55 @@ final class RecitationPlayer: ObservableObject {
         generation += 1
         output.pause()
         isPlaying = false
+        isHeld = false
         publish()
+    }
+
+    /// Holds your turn while you look at the words, and lets it go on a moment after.
+    func hold(_ isOn: Bool) {
+        guard isPlaying else { return }
+        holds += 1
+        if isOn {
+            guard position.phase == .recall else { return }
+            isHeld = true
+            output.pause()
+        } else if isHeld {
+            let ticket = generation, hold = holds
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard generation == ticket, holds == hold, isPlaying, isHeld else { return }
+                isHeld = false
+                output.play()
+            }
+        }
+    }
+
+    /// Ends your turn and goes on to hear the ayah again.
+    func finishTurn() async {
+        guard hasStarted, position.phase == .recall, let turn = timeline?.turn else { return }
+        generation += 1
+        output.pause()
+        isPlaying = false
+        await start(at: turn)
+    }
+
+    /// Stops at the end of your turn, until you go on.
+    private func rest(at turn: Double, in item: AVPlayerItem) {
+        restMark = output.addBoundaryTimeObserver(forTimes: [NSValue(time: CMTime(seconds: turn - 0.03, preferredTimescale: 44_100))], queue: .main) { [weak self, weak item] in
+            MainActor.assumeIsolated {
+                guard let self, let item, self.output.currentItem === item, self.isPlaying else { return }
+                self.pause()
+                self.isResting = true
+            }
+        }
+    }
+
+    /// A new pace begins with the next time through. What is under way starts over, so that the voice stays where it belongs.
+    private func beginAgain() {
+        guard timeline != nil else { return }
+        let wasPlaying = isPlaying
+        clearItem()
+        if wasPlaying { Task { await play() } }
     }
 
     /// Opens the chosen ayah to read it, without playing it.
@@ -127,6 +199,7 @@ final class RecitationPlayer: ObservableObject {
     /// Stops the ayah and goes back to the page.
     func close() {
         clearItem()
+        round = 1
         hasStarted = false
         releaseSession()
         publish()
@@ -137,7 +210,7 @@ final class RecitationPlayer: ObservableObject {
     }
 
     func move(_ step: Int) async {
-        guard let target = selection.moved(by: step) else { return }
+        guard let target = step == 1 ? next : selection.moved(by: step) else { return }
         await select(target, play: isPlaying)
     }
 
@@ -146,19 +219,29 @@ final class RecitationPlayer: ObservableObject {
         shouldResume = false
         itemTokens.removeAll()
         output.pause()
+        if let restMark { output.removeTimeObserver(restMark) }
+        restMark = nil
         output.replaceCurrentItem(with: nil)
-        duration = 0
+        timeline = nil
         isPlaying = false
+        isResting = false
+        isHeld = false
     }
 
     private func finished(_ item: AVPlayerItem) async {
         guard output.currentItem === item else { return }
-        if let next = selection.moved(by: 1) {
+        if selection.mode == .practice, rounds == 0 || round < rounds {
+            let count = round + 1
+            clearItem()
+            round = count
+            await play()
+        } else if let next = selection.moved(by: 1) {
             await select(next, play: isPlaying)
         } else {
             let first = Selection(surah: selection.surah, mode: selection.mode)
             hasStarted = false
             await select(first, play: false)
+            isComplete = true
             releaseSession()
         }
     }
@@ -229,7 +312,7 @@ final class RecitationPlayer: ObservableObject {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: max(0, seconds.isFinite ? seconds : 0),
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
         ]
-        if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        if let timeline { info[MPMediaItemPropertyPlaybackDuration] = timeline.end }
         if let image = CoverArt.image(for: selection.surah) { info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image } }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }

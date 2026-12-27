@@ -29,7 +29,13 @@ struct Surah: RawRepresentable, CaseIterable, Codable, Hashable, Identifiable {
 
     var info: (name: String, arabic: String, first: Int, count: Int) {
         let row = Self.catalog[rawValue - 1]
-        return (row.name, row.arabic, row.first, row.count)
+        return (Self.names[rawValue - 1], row.arabic, row.first, row.count)
+    }
+
+    /// The names with curved apostrophes: \u{2018} at the start of a word, \u{2019} inside it.
+    private static let names = catalog.map { row in
+        row.name.split(separator: " ").map { $0.hasPrefix("'") ? "\u{2018}" + $0.dropFirst() : String($0) }.joined(separator: " ")
+            .replacingOccurrences(of: "-'", with: "-\u{2018}").replacingOccurrences(of: "'", with: "\u{2019}")
     }
 
     /// The numbers of its ayahs in the whole Quran, 1 to 6236. The recordings are named by them.
@@ -44,7 +50,7 @@ struct Surah: RawRepresentable, CaseIterable, Codable, Hashable, Identifiable {
 
 enum Mode: String, CaseIterable, Codable {
     case practice = "Practice", listen = "Listen"
-    var detail: String { self == .practice ? "Hear each ayah twice with a pause" : "Play each ayah once" }
+    var detail: String { self == .practice ? "Hear each ayah, recite it, hear it again" : "Play each ayah once" }
 }
 
 struct Selection: Codable, Equatable {

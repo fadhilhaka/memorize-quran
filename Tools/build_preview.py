@@ -20,6 +20,7 @@ import io
 import json
 import pathlib
 import re
+import unicodedata
 
 import uharfbuzz as hb
 from fontTools.pens.boundsPen import BoundsPen
@@ -32,6 +33,34 @@ from check_recordings import milliseconds
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LETTERS = "".join(map(chr, range(32, 127))) + "\u0101\u012b\u016b\u1e25\u1e63\u1e0d\u1e6d\u1e93\u02bf\u02be\u2019\u2018\u201c\u201d\u00b7\u2013\u2026"
+
+# Letters that don't join the one after them.
+ENDS = "\u0621\u0622\u0623\u0624\u0625\u0627\u0629\u062f\u0630\u0631\u0632\u0648\u0649\u0671"
+
+
+def seated(text):
+    """The text as it is drawn, and for each of its signs the place in the text, or -1.
+
+    A small alif between two joined letters stands on a stroke of its own, as in printed mushafs. Tanzil leaves the stroke
+    out, so it is added here for drawing only. It is part of the line that joins the letters, and no letter itself."""
+    drawn, places = "", []
+    for i, sign in enumerate(text):
+        if sign == "\u0670":
+            letter = next((c for c in reversed(text[:i]) if unicodedata.category(c) != "Mn"), "")
+            after = next((c for c in text[i + 1:] if unicodedata.category(c) != "Mn"), "")
+            if after and after != "\u0621" and unicodedata.name(letter, "").startswith("ARABIC LETTER") and letter not in ENDS:
+                drawn += "\u0640"
+                places.append(-1)
+        drawn += sign
+        places.append(i)
+    return drawn, places
+
+
+def plain_kufi(name):
+    """The plainer forms of the Kufic font, with an open ha and without cuts through the tall letters. In a joined lam-alif
+    they have such a cut themselves, so a name with one keeps the other forms."""
+    cut = re.search("[^\u0621-\u0625\u0627\u0629\u062f-\u0632\u0648 ]\u0644[\u0627\u0622\u0623\u0625]", name)
+    return {"cv01": [(0, 5, 1)] if cut else True}
 
 
 class Shaper:
@@ -64,15 +93,16 @@ class Shaper:
     def width(self, text, features=None):
         return round(sum(p.x_advance for p in self.run(text, features).glyph_positions) * self.scale)
 
-    def shape(self, text):
+    def shape(self, text, features=None):
         """[width, left, top, right, bottom, then for each glyph: number, x, y, index of its letter]"""
-        buffer, x, y, glyphs, box = self.run(text), 0, 0, [], None
+        drawn, places = seated(text)
+        buffer, x, y, glyphs, box = self.run(drawn, features), 0, 0, [], None
         for info, place in zip(buffer.glyph_infos, buffer.glyph_positions):
             assert info.codepoint, f"no glyph for a letter of {text}"
             left, base = (x + place.x_offset) * self.scale, -(y + place.y_offset) * self.scale
             bounds = self.outline(info.codepoint)[1]
             if bounds:
-                glyphs += [info.codepoint, round(left), round(base), info.cluster]
+                glyphs += [info.codepoint, round(left), round(base), places[info.cluster]]
                 own = left + bounds[0], base - bounds[3], left + bounds[2], base - bounds[1]
                 box = own if box is None else (min(box[0], own[0]), min(box[1], own[1]), max(box[2], own[2]), max(box[3], own[3]))
             x += place.x_advance
@@ -108,7 +138,7 @@ def main():
 
     quran, kufi = Shaper(TTFont(ROOT / "AyahLoop/AmiriQuran-Regular.ttf")), Shaper(cut("ReemKufi[wght].ttf", wght=500))
     rows = [line.split("\t") for line in (ROOT / "Tools/Sources/surahs.tsv").read_text(encoding="utf-8").splitlines()[1:]]
-    surahs = [{"n": int(n), "name": name, "ar": arabic, "count": int(count), "title": kufi.shape("\u0633\u0648\u0631\u0629 " + arabic),
+    surahs = [{"n": int(n), "name": name, "ar": arabic, "count": int(count), "title": kufi.shape("\u0633\u0648\u0631\u0629 " + arabic, plain_kufi(arabic)),
                "short": quran.shape(arabic)} for n, name, arabic, count in rows]
     recordings = {int(p.stem): p for p in (ROOT / "Preview/Audio").glob("*.mp3")}
     first, near, far = 1, {}, {}

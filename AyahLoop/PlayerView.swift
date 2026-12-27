@@ -14,6 +14,7 @@ struct PlayerView: View {
     @AppStorage("showTajwid") private var showsTajwid = true
     @AppStorage("showHints") private var showsHints = true
     @AppStorage("hideOnMyTurn") private var hidesOnMyTurn = true
+    @AppStorage("textSize") private var textSize = TextSize.medium
     @ScaledMetric(relativeTo: .title2) private var scale: CGFloat = 1
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
@@ -28,7 +29,7 @@ struct PlayerView: View {
     private var choice: Selection { player.selection }
     private var isReady: Bool { downloads.ready.contains(choice.surah) }
     private var options: Stage.Options {
-        Stage.Options(hints: showsHints, tajwid: showsTajwid, hidesOnMyTurn: hidesOnMyTurn, scale: min(1.8, max(0.85, scale)), calm: reducedMotion)
+        Stage.Options(hints: showsHints, tajwid: showsTajwid, hidesOnMyTurn: hidesOnMyTurn, scale: min(2, max(0.8, scale * textSize.scale)), calm: reducedMotion)
     }
 
     var body: some View {
@@ -49,8 +50,9 @@ struct PlayerView: View {
             .ignoresSafeArea()
             .onChange(of: Frame(size: proxy.size, insets: proxy.safeAreaInsets, bars: bars), initial: true) { _, frame in arrange(frame) }
         }
-        .onChange(of: options, initial: true) { _, options in
+        .onChange(of: options, initial: true) { old, options in
             conductor.stage.options = options
+            if old.scale != options.scale { conductor.refocus() }
             conductor.wake()
         }
         .onChange(of: scheme, initial: true) { _, scheme in
@@ -63,8 +65,8 @@ struct PlayerView: View {
             Group {
                 switch sheet {
                 case .surahs: SurahPicker(player: player, downloads: downloads)
-                case .ayahs: AyahPicker(player: player)
-                case .reading: ReadingOptions(verse: choice)
+                case .ayahs: AyahPicker(player: player, surah: conductor.visible)
+                case .reading: ReadingOptions(player: player)
                 }
             }
             .tint(theme.you.color)
@@ -90,20 +92,22 @@ struct PlayerView: View {
     private var header: some View {
         HStack(spacing: 0) {
             Button { sheet = .surahs } label: {
-                Image(systemName: "list.bullet").font(.system(size: 19, weight: .medium)).frame(width: 56, height: 52).contentShape(Rectangle())
+                Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .medium)).frame(width: 56, height: 52).contentShape(Rectangle())
             }
             .accessibilityLabel("Surahs")
             Spacer(minLength: 0)
             Button { sheet = .ayahs } label: {
                 VStack(spacing: 6) {
-                    Text(choice.surah.info.name).font(.title(18, relativeTo: .headline)).lineLimit(1)
+                    Text(conductor.visible.info.name).font(.title(18, relativeTo: .headline)).lineLimit(1)
+                        .id(conductor.visible).transition(.opacity.animation(.easeInOut(duration: 0.2)))
                     Beads(beat: conductor.beat, conductor: conductor, theme: theme).frame(width: 170, height: 8)
                 }
                 .padding(.horizontal, 10)
                 .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel("\(choice.surah.info.name), ayah \(choice.ayah) of \(choice.surah.info.count)")
+            .animation(.default, value: conductor.visible)
+            .accessibilityLabel(conductor.visible == choice.surah ? "\(choice.surah.info.name), ayah \(choice.ayah) of \(choice.surah.info.count)" : conductor.visible.info.name)
             .accessibilityHint("Choose an ayah")
             Spacer(minLength: 0)
             Button { sheet = .reading } label: {
@@ -150,15 +154,22 @@ struct PlayerView: View {
         case .ready: break
         }
         if let problem = player.problem { return Caption(title: "The recitation stopped", note: problem, isProblem: true) }
-        if !player.isPlaying, player.progress == 0 {
-            return practice ? Caption(title: "Practice from ayah \(choice.ayah)", note: "Hear it, recite it, hear it again.")
-                : Caption(title: "Listen from ayah \(choice.ayah)", note: "Each ayah once, without a pause.")
+        if player.isComplete {
+            return Caption(title: "You finished \(name)", note: player.next.map { "Again, or on to \($0.surah.info.name)?" } ?? "That was the last surah.")
         }
+        if !player.isPlaying, player.progress == 0 {
+            if conductor.visible != choice.surah { return Caption(title: "\(name), ayah \(choice.ayah)", note: "Play starts from here.") }
+            return practice ? Caption(title: "Practice from ayah \(choice.ayah)", note: "Hear it, recite it, hear it again.")
+                : Caption(title: "Listen from ayah \(choice.ayah)", note: "Each ayah once, one after the other.")
+        }
+        if player.isResting { return Caption(title: "Take your time", note: "Tap when you want to hear it again.") }
         guard player.isPlaying else { return Caption(title: "Paused", note: count) }
+        guard practice else { return Caption(title: count, note: "Tap a word to hear it from there.") }
+        let round = player.rounds == 1 ? "" : "Round \(player.round)\(player.rounds == 0 ? "" : " of \(player.rounds)"). "
         switch conductor.phase {
-        case .listen: return Caption(title: "Listen", note: practice ? "Your turn comes next." : count)
-        case .recall: return Caption(title: "Your turn", note: hidesOnMyTurn ? "Recite it from memory. Hold to peek." : "Recite it aloud.")
-        case .repeatAyah: return Caption(title: "Listen again", note: "Check yourself word by word.")
+        case .listen: return Caption(title: "Hear it", note: round + "Your turn comes next.")
+        case .recall: return Caption(title: "Your turn", note: hidesOnMyTurn ? "Hold to peek. Tap when you are done." : "Recite it aloud. Tap when you are done.")
+        case .repeatAyah: return Caption(title: "Hear it again", note: round + "Check yourself word by word.")
         }
     }
 
@@ -191,9 +202,9 @@ struct PlayerView: View {
                 mainButton
             }
             .frame(width: 98, height: 84)
-            side("forward.end.fill", "Next ayah", isOn: choice.moved(by: 1) != nil) { await player.move(1) }
+            side("forward.end.fill", player.isComplete ? "Next surah" : "Next ayah", isOn: player.next != nil) { await player.move(1) }
             if player.hasStarted { side("book", "Back to the page") { player.close() } }
-            else { side("square.grid.3x3", "Choose ayah") { sheet = .ayahs } }
+            else { side("square.grid.2x2", "Choose ayah") { sheet = .ayahs } }
         }
         .buttonStyle(Press())
     }
@@ -259,36 +270,38 @@ private extension View {
     }
 }
 
-/// One bead for each ayah, or a line when there are many. They fill with gold as the ayahs go by.
+/// Where you are in the surah: a bead for each ayah, or one bead on a thread when there are many.
 private struct Beads: View {
     @ObservedObject var beat: Beat
-    let conductor: Conductor
+    @ObservedObject var conductor: Conductor
     let theme: Theme
 
     var body: some View {
         Canvas { context, size in
-            let now = conductor.moment, count = now.surah.info.count, y = size.height / 2
-            let parts = conductor.player.selection.mode == .practice ? 3.0 : 1
-            let part = now.hasStarted && now.length > 0 ? clamp((Double([.listen, .recall, .repeatAyah].firstIndex(of: now.phase)!) + now.milliseconds / now.length) / parts) : 0
-            let done = Double(now.ayah - 1) + part
+            let now = conductor.moment, count = conductor.visible.info.count, y = size.height / 2
+            let part = !now.hasStarted ? 0 : conductor.player.selection.mode == .practice ? now.parts.reduce(0, +) / 3 : now.parts[0]
+            let here = conductor.visible == now.surah ? now.ayah - 1 : -1
+            func bead(_ x: CGFloat, _ r: CGFloat, _ tone: Tone) {
+                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(tone.color))
+            }
             guard count <= 20 else {
-                let line = CGRect(x: size.width / 2 - 48, y: y - 1.5, width: 96, height: 3)
-                context.fill(Path(roundedRect: line, cornerRadius: 1.5), with: .color(theme.faint.color))
-                let filled = CGRect(x: line.minX, y: line.minY, width: max(3, 96 * done / Double(count)), height: 3)
-                return context.fill(Path(roundedRect: filled, cornerRadius: 1.5), with: .color(theme.leaf.color))
+                let line = CGRect(x: size.width / 2 - 48, y: y - 0.75, width: 96, height: 1.5)
+                context.fill(Path(roundedRect: line, cornerRadius: 0.75), with: .color(theme.dots.color))
+                guard here >= 0 else { return }
+                let x = line.minX + 96 * clamp((Double(here) + part) / Double(count))
+                bead(x, 5, theme.paper)
+                return bead(x, 3.2, theme.gold)
             }
             let gap = min(11, 150 / CGFloat(count)), left = size.width / 2 - CGFloat(count - 1) * gap / 2
             for i in 0..<count {
-                let isHere = i == now.ayah - 1, r: CGFloat = isHere ? 3 : 2.1, fill = clamp(done - Double(i))
-                let box = CGRect(x: left + CGFloat(i) * gap - r, y: y - r, width: 2 * r, height: 2 * r), bead = Path(ellipseIn: box)
-                context.fill(bead, with: .color(theme.faint.color))
-                if fill > 0 {
-                    var c = context
-                    c.clip(to: bead)
-                    c.fill(Path(CGRect(x: box.minX, y: box.minY, width: 2 * r * fill, height: 2 * r)), with: .color(theme.leaf.color))
-                } else if isHere {
-                    context.stroke(Path(ellipseIn: box.insetBy(dx: 0.5, dy: 0.5)), with: .color(theme.leaf.color), lineWidth: 1)
-                }
+                let x = left + CGFloat(i) * gap
+                guard i == here else { bead(x, 2.1, i < here || now.isComplete ? theme.leaf : theme.dots); continue }
+                bead(x, 3.2, now.isComplete ? theme.leaf : theme.gold)
+                guard !now.isComplete, part < 1 else { continue }
+                bead(x, 2.1, theme.paper)
+                var c = context
+                c.clip(to: Path(ellipseIn: CGRect(x: x - 2.1, y: y - 2.1, width: 4.2, height: 4.2)))
+                c.fill(Path(CGRect(x: x - 2.1, y: y + 2.1 - 4.2 * part, width: 4.2, height: 4.2 * part)), with: .color(theme.leaf.color))
             }
         }
     }
@@ -314,16 +327,14 @@ private struct Ring: View {
     private func arcs(_ count: Int) -> some View {
         Canvas { context, size in
             let now = conductor.moment, center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let index = [ReadingPosition.Phase.listen, .recall, .repeatAyah].firstIndex(of: now.phase)!
-            let done = download ?? (now.hasStarted && now.length > 0 ? Double(index) + now.milliseconds / now.length : 0)
             for i in 0..<count {
                 let gap = count > 1 ? 0.13 : 0, from = Double(i) * 2 * .pi / Double(count) + gap, to = Double(i + 1) * 2 * .pi / Double(count) - gap
-                let tone = i == 1 ? theme.you : theme.leaf, part = clamp(done - Double(i))
+                let tone = i == 1 ? theme.you : theme.leaf, part = download ?? (now.hasStarted ? now.parts[i] : 0)
                 func arc(_ end: Double, _ color: Color) {
                     let path = Path { $0.addArc(center: center, radius: 39.5, startAngle: .radians(from - .pi / 2), endAngle: .radians(end - .pi / 2), clockwise: false) }
                     context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
                 }
-                arc(to, theme.ink(tone, i == 1 ? 0.2 : 0.3))
+                arc(to, theme.ink(tone, i == 1 ? 0.34 : 0.45))
                 if part > 0 { arc(mix(from, to, part), tone.color) }
             }
         }

@@ -19,6 +19,7 @@ final class PageTests: XCTestCase {
             }
             for word in page.words {
                 XCTAssertGreaterThan(word.right, -0.01)
+                XCTAssertEqual(word.stretch, 1, accuracy: 0.0351)
                 XCTAssertLessThan(word.right + word.width, 354.01, "\(surah.info.name) \(word.ayah + 1) runs over the edge")
             }
             // All lines but the last reach both edges.
@@ -58,6 +59,22 @@ final class PageTests: XCTestCase {
         XCTAssertEqual(hints.filter { !InkFont.hint.covers($0) }, [])
         XCTAssertEqual(Surah.allCases.filter { !InkFont.kufi.covers($0.title) || !InkFont.quran.covers($0.info.arabic) }.map(\.info.name), [])
         XCTAssertTrue(InkFont.quran.covers("\u{660}\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}"))
+    }
+
+    /// The stroke under a small alif is drawn, but it changes nothing in the text.
+    func testTheTextIsDrawnUnchanged() {
+        var strokes = 0
+        for surah in Surah.allCases {
+            for word in ReadingBook.shared.verses(surah).flatMap({ $0 }) {
+                let (drawn, places) = InkFont.seated(word.text), signs = Array(drawn.utf16)
+                XCTAssertEqual(signs.count, places.count)
+                let own = zip(signs, places).filter { $0.1 >= 0 }
+                XCTAssertEqual(own.map(\.0), Array(word.text.utf16))
+                XCTAssertEqual(own.map(\.1), Array(0..<word.text.utf16.count))
+                for (sign, place) in zip(signs, places) where place < 0 { XCTAssertEqual(sign, 0x640); strokes += 1 }
+            }
+        }
+        XCTAssertEqual(strokes, 5912)
     }
 
     func testColoredPartsMakeUpTheWholeWord() {

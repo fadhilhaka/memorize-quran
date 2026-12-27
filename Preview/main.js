@@ -21,8 +21,8 @@ async function start() {
   K.useCore(await json(new URL('data/core.json', here)));
   const media = new Recitation(K.core.seconds, new URL('Audio/', here)), app = new App(402, 874, media, load);
   media.onfail = () => { app.pause(); app.problem = true; };
-  const { surah: first = 112, ayah = 1, mode, hints, tajwid, hide } = saved;
-  if (mode) app.mode = mode; for (const [k, v] of Object.entries({ hints, tajwid, hide })) if (v !== undefined) app.stage[k] = v;
+  const { surah: first = 112, ayah = 1, mode, hints, tajwid, hide, turn, rounds, size: letters } = saved;
+  if (mode) app.mode = mode; for (const [k, v, max] of [['turn', turn, 2], ['rounds', rounds, 3], ['text', letters, 3]]) if (v >= 0 && v <= max) app[k] = v; for (const [k, v] of Object.entries({ hints, tajwid, hide })) if (v !== undefined) app.stage[k] = v;
   await app.open(K.core.surahs[first - 1] ? first : 112, ayah);
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)');
@@ -45,7 +45,7 @@ async function start() {
 
   let memory = '';
   function save() {
-    const s = app.stage, text = JSON.stringify({ surah: app.sel.surah, ayah: app.sel.ayah, mode: app.mode, hints: s.hints, tajwid: s.tajwid, hide: s.hide });
+    const s = app.stage, text = JSON.stringify({ surah: app.sel.surah, ayah: app.sel.ayah, mode: app.mode, hints: s.hints, tajwid: s.tajwid, hide: s.hide, turn: app.turn, rounds: app.rounds, size: app.text });
     if (text !== memory) { memory = text; try { localStorage.setItem('ayah-loop', text); } catch {} }
   }
 

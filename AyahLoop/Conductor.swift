@@ -22,6 +22,8 @@ final class Beat: ObservableObject {
 @MainActor
 final class Conductor: NSObject, ObservableObject {
     @Published private(set) var phase = ReadingPosition.Phase.listen
+    /// The surah that is being looked at.
+    @Published private(set) var visible: Surah
     let beat = Beat(), stage = Stage(), player: RecitationPlayer
     /// Brings the page to an ayah that is out of view. Set by the view that scrolls.
     var scrollTo: (_ offset: CGFloat, _ animated: Bool) -> Void = { _, _ in }
@@ -34,6 +36,7 @@ final class Conductor: NSObject, ObservableObject {
 
     init(player: RecitationPlayer) {
         self.player = player
+        visible = player.selection.surah
         super.init()
         stage.fetch = { [weak self] in self?.load($0) }
         player.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.wake() }.store(in: &tokens)
@@ -68,11 +71,9 @@ final class Conductor: NSObject, ObservableObject {
     }
 
     var moment: Moment {
-        let choice = player.selection, clip = player.duration / (choice.mode == .practice ? 3 : 1)
-        let elapsed = player.elapsed, part = clip > 0 ? min(choice.mode == .practice ? 2 : 0, Int(elapsed / clip)) : 0
-        return Moment(surah: choice.surah, ayah: choice.ayah, phase: [.listen, .recall, .repeatAyah][part],
-                      milliseconds: (elapsed - Double(part) * clip) * 1000, length: clip * 1000,
-                      isPlaying: player.isPlaying, hasStarted: player.hasStarted)
+        let choice = player.selection, position = player.position
+        return Moment(surah: choice.surah, ayah: choice.ayah, phase: position.phase, milliseconds: position.milliseconds, length: (player.timeline?.clip ?? 0) * 1000,
+                      ready: position.ready, parts: position.parts, isPlaying: player.isPlaying, hasStarted: player.hasStarted, isComplete: player.isComplete)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -91,8 +92,12 @@ final class Conductor: NSObject, ObservableObject {
             if phase == .recall, now.isPlaying, UIApplication.shared.applicationState == .active { nudge.impactOccurred() }
         }
         follow()
+        if stage.visible != visible { visible = stage.visible }
         beat.frame &+= 1
     }
+
+    /// The text has another size, so the chosen ayah stands somewhere else.
+    func refocus() { place = nil }
 
     /// The page goes to an ayah chosen elsewhere, and stays put for one that was touched on it.
     private func follow() {

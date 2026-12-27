@@ -20,10 +20,16 @@ struct Moment: Equatable {
     var surah: Surah
     var ayah: Int
     var phase: ReadingPosition.Phase = .listen
-    /// Time within the part that is playing, and the length of that part.
+    /// Time within the recording, and its length.
     var milliseconds = 0.0, length = 0.0
+    /// How far the moment before your turn has gone.
+    var ready = 0.0
+    /// How much is done of the first recitation, your turn and the second recitation.
+    var parts = [0.0, 0, 0]
     var isPlaying = false
     var hasStarted = false
+    /// The whole surah has just been recited.
+    var isComplete = false
 }
 
 /// The reading surface: a mushaf page that opens into one ayah and follows the recitation.
@@ -36,7 +42,10 @@ final class Stage {
     private struct Thread { var isOn = true; let ayah: Int, line: Int; var center: CGFloat, width: CGFloat, strength = 0.0 }
 
     static let panelHeight: CGFloat = 54
-    private static let rest = 0.36
+    /// The strength of the ayahs around the open one.
+    private static let rest = 0.42
+    /// How long a line takes to come or go, in seconds.
+    private static let fade = 0.16
     private static let hintSize: CGFloat = 14.5
 
     var theme = Theme.light { didSet { if theme != oldValue { panels = [:] } } }
@@ -56,8 +65,13 @@ final class Stage {
     /// The surah at the top of the page. Choosing an ayah further down the page leaves it where it is.
     private(set) var origin = Surah.ikhlas
 
-    private var open = Glide(0, 7.2), index = Glide(0, 8.5), follow = Glide(0, 7), level = Glide(1, 9)
-    private var veil = Glide(0, 7), peek = Glide(0, 14), wash = Glide(1, 10)
+    private var open = Glide(0, 7.6), index = Glide(0, 8.5), follow = Glide(0, 7), level = Glide(1, 9)
+    private var veil = Glide(0, 7), peek = Glide(0, 14), wash = Glide(1, 10), finish = Glide(0, 9)
+    /// The lines that come and go, by name. A class, because drawing notes which of them are seen.
+    private let lines = Lines()
+    /// The words at which you had to look.
+    private var stuck = Set<Int>()
+    private var lift: (key: String, isWhole: Bool)?
     private var threads: [Thread] = []
     private var lastWord = 0
     /// How far the ink of each word has come.
@@ -71,8 +85,10 @@ final class Stage {
     private var look: CGFloat = 0, lastLine = 0
 
     var isOpen: Bool { open.target == 1 }
+    /// The surah that is being looked at.
+    private(set) var visible = Surah.ikhlas
     var isStill: Bool {
-        [open, index, follow, level, veil, peek, wash].allSatisfy(\.isStill) && threads.allSatisfy(\.isOn) && drag == nil && inked.allSatisfy { $0 == 0 || $0 == 1 || moment.hasStarted }
+        [open, index, follow, level, veil, peek, wash, finish].allSatisfy(\.isStill) && lines.areStill && threads.allSatisfy(\.isOn) && drag == nil && inked.allSatisfy { $0 == 0 || $0 == 1 || moment.hasStarted }
     }
     private var column: CGFloat { min(460, size.width - 48) }
     private var room: CGFloat { size.height - top - bottom }
@@ -145,6 +161,7 @@ final class Stage {
     /// The ayah and word under a finger.
     func hit(_ point: CGPoint) -> (surah: Surah, ayah: Int, word: Int)? {
         let middle = size.width / 2, right = middle + column / 2
+        guard point.y > top - 8, point.y < size.height - bottom + 10 else { return nil }
         var best: (distance: CGFloat, surah: Surah, ayah: Int, word: Int)?
         if !isOpen {
             for section in sections() {
@@ -184,7 +201,7 @@ final class Stage {
             index.jump(Double(now.ayah - 1)); follow.jump(0); open.jump(0)
             threads = []
         }
-        if now.ayah != moment.ayah || now.surah != moment.surah { wash.jump(0.2); wash.target = 1; lastWord = 0; look = 0; inked = []; paced = [] }
+        if now.ayah != moment.ayah || now.surah != moment.surah { wash.jump(0.2); wash.target = 1; lastWord = 0; look = 0; inked = []; paced = []; stuck = [] }
         moment = now
         guard let text, text.verses.indices.contains(now.ayah - 1) else { return }
         let i = now.ayah - 1, words = text.verses[i], isTimed = words.contains { $0.reading.timing != nil }
@@ -198,7 +215,7 @@ final class Stage {
         let isUnderWay = now.hasStarted && (now.isPlaying || now.milliseconds > 0 || now.phase != .listen)
         // Behind the lines of your turn they are got ready, so that they come back in that lighter ink.
         veil.target = options.hidesOnMyTurn && isUnderWay && now.phase == .recall ? 1 : 0
-        level.target = isUnderWay && isTimed && (now.phase != .recall || veil.target == 1 && veil.value > 0.98) ? Self.rest + 0.06 : 1
+        level.target = isUnderWay && isTimed && (now.phase != .recall || veil.target == 1 && veil.value > 0.98) ? 0 : 1
         // Ink comes with the voice at once. When the reciter goes back, it draws back quickly instead of vanishing.
         if inked.count != words.count { inked = words.map { _ in 0 } }
         let fade = 1 - exp(-time * 11)
@@ -206,7 +223,12 @@ final class Stage {
             let wanted = level.target == 1 ? 1 : now.phase == .recall ? 0 : said(j), next = inked[j] + (wanted - inked[j]) * fade
             inked[j] = wanted >= inked[j] || options.calm ? wanted : next < 0.004 ? 0 : next
         }
-        if now.phase == .recall { paced = words.indices.map(said) }
+        if now.phase == .recall {
+            paced = words.indices.map(said)
+            // Where you had to look, a gold dot stays under the word when you hear it again.
+            if peek.target == 1, veil.value > 0.9, let at = paced.firstIndex(where: { $0 < 1 }) { stuck.insert(at) }
+        }
+        finish.target = now.isComplete ? 1 : 0
         // The words leave from the right, and come back from the right as well.
         if veil.value > 0.98 || veil.value < 0.02 { isReturning = veil.target == 0 && veil.value > 0.5 }
         let current = currentWord(words)
@@ -218,8 +240,10 @@ final class Stage {
             follow.target = reach.map { clamp(block.above + CGFloat(line) * block.step + look, $0.lowerBound, $0.upperBound) } ?? block.height / 2
             weave(time, block, current)
         }
-        if options.calm { for path in [\Stage.open, \.index, \.follow, \.level, \.veil, \.peek, \.wash] { self[keyPath: path].jump(self[keyPath: path].target) } }
-        else { for path in [\Stage.open, \.index, \.follow, \.level, \.veil, \.peek, \.wash] { self[keyPath: path].advance(time) } }
+        if options.calm { for path in [\Stage.open, \.index, \.follow, \.level, \.veil, \.peek, \.wash, \.finish] { self[keyPath: path].jump(self[keyPath: path].target) } }
+        else { for path in [\Stage.open, \.index, \.follow, \.level, \.veil, \.peek, \.wash, \.finish] { self[keyPath: path].advance(time) } }
+        lines.advance(time / Self.fade)
+        visible = isOpen ? now.surah : sections().last { $0.top - scroll < room * 0.4 }?.text.surah ?? now.surah
     }
 
     private func currentWord(_ words: [SurahText.Word]) -> Int? {
@@ -245,7 +269,7 @@ final class Stage {
     private func weave(_ time: Double, _ block: AyahBlock, _ current: Int?) {
         let ayah = moment.ayah - 1
         if let current {
-            let word = block.words[current], width = word.width * 0.5 + 5, k = 1 - exp(-time * 16)
+            let word = block.words[current], width = word.width * 0.5 + 5, k = 1 - exp(-time * 24)
             if threads.last(where: { $0.isOn }).map({ $0.ayah != ayah || $0.line != word.line }) ?? true {
                 for i in threads.indices { threads[i].isOn = false }
                 threads.append(Thread(ayah: ayah, line: word.line, center: word.center - width * 0.4, width: width * 0.6))
@@ -300,105 +324,134 @@ final class Stage {
         (mix(word.restCenter, word.center, place.open), mix(word.restBaseline, word.baseline, place.open), mix(block.restSize, block.size, place.open))
     }
 
-    /// Text on the page fades out under the bars.
-    private func pageEdge(_ y: CGFloat) -> Double { clamp((y - top + 6) / 24) * clamp((size.height - bottom + 20 - y) / 60) }
+    /// Whether something between two heights is clear of the header and of the controls.
+    private func fits(_ from: CGFloat, _ to: CGFloat) -> Bool { from >= top - 8 && to <= size.height - bottom + 4 }
 
-    /// A long ayah fades line by line. Any other is shown whole or not at all, so that none is cut by the edge.
-    private func openEdge(_ ayah: Int, _ block: AyahBlock, _ place: Place, _ y: CGFloat) -> Double {
-        if block.height > room - 40, place.open > 0.02 { return clamp((y - top - 14) / 52) * clamp((size.height - bottom - 14 - y) / 52) }
-        if ayah == moment.ayah - 1, drag == nil { return 1 }
-        let shown = clamp((place.y + 4 - top + 10) / 34) * clamp((size.height - bottom + 8 - place.y - place.height) / 34)
-        return mix(eased(shown * 1.5 - 0.5), 1, clamp(place.open * 3 - 0.6)) // a mere trace of an ayah would look like a stain
+    /// How much of a line of the page is there.
+    private func row(_ line: Int, _ section: Section, _ base: CGFloat) -> Double {
+        let s = section.layout.size, y = base + CGFloat(line + 1) * PageLayout.pitch * s
+        return lines.seen(.page(section.text.surah, line), fits(y - 1.2 * s, y + 0.72 * s))
+    }
+
+    /// A neighbour is shown whole or not at all. So is every line of an ayah too long for the screen.
+    private func part(_ ayah: Int, _ block: AyahBlock, _ place: Place, _ line: Int) -> Double {
+        let isOwn = ayah == moment.ayah - 1 && drag == nil, isLong = block.height > room - 40, line = isLong ? line : 0
+        let y = place.y + block.above + CGFloat(line) * block.step, isIn: Bool
+        if !isOwn { isIn = place.y + 4 >= top - 8 && place.y + place.height <= size.height - bottom + 8 }
+        else { isIn = !isLong || line == lastLine && moment.isPlaying || fits(y - block.above * 0.96, y + block.hintBaseline + 2) }
+        let shown = lines.seen(.open(ayah, line), isIn)
+        return ayah > moment.ayah - 1 ? shown * (1 - veil.value) : shown // what comes next would help you on your turn
+    }
+
+    /// Whether the open ayah stands in one line on the page and when it is open. Then it is lifted off the page as it is. A
+    /// longer one would fly through itself and its neighbours, so its lines come in one after the other instead.
+    private func lifts(_ section: Section) -> Bool {
+        let key = "\(moment.surah.rawValue):\(moment.ayah) \(options.hints) \(options.scale) \(column)"
+        if let lift, lift.key == key { return lift.isWhole }
+        let own = section.layout.words.filter { $0.ayah == moment.ayah - 1 }
+        let isWhole = block(moment.ayah - 1).lineCount == 1 && own.allSatisfy { $0.line == own[0].line }
+        lift = (key, isWhole)
+        return isWhole
     }
 
     // MARK: Drawing
 
     func draw(_ context: GraphicsContext) {
-        let z = open.value, middle = size.width / 2, right = middle + column / 2, pageTop = top - 10 - scroll
-        let sections = sections(), leaving = clamp(1 - z * 2.8), arriving = clamp(z * 3 - 1.9), lift = eased(z * 1.08 - 0.08)
-        let active = moment.ayah - 1
-        for section in sections where leaving > 0 {
-            let y = pageTop + section.top
-            guard y < size.height + 60, y > -120 else { continue }
-            // No heading stands alone at the foot of the page.
-            panel(context, section.text.surah, y, leaving * clamp((y - top + 30) / 26) * pageEdge(max(y + 104, top + 40)))
-            basmalah(context, section.text, y + Self.panelHeight + 42 * options.scale, leaving * pageEdge(y + 88))
+        let z = open.value, middle = size.width / 2, right = middle + column / 2, pageTop = top - 10 - scroll, scale = options.scale
+        let sections = sections(), leaving = clamp(1 - z * 3.6), arriving = clamp(z * 3 - 1.9), active = moment.ayah - 1
+        lines.begin()
+        for section in sections where leaving > 0 { // the heading, never alone at the foot of the page
+            let y = pageTop + section.top, s = section.layout.size, foot = pageTop + section.start + (PageLayout.pitch + 0.72) * s
+            guard y < size.height + 60, y > -160 else { continue }
+            panel(context, section.text.surah, y, leaving * lines.seen(.heading(section.text.surah), fits(y + 6, foot)))
+            guard !section.text.basmalah.isEmpty else { continue }
+            let line = y + Self.panelHeight + 42 * scale
+            basmalah(context, section.text, line, leaving * lines.seen(.basmalah(section.text.surah), fits(line - 29 * scale, foot)))
         }
         let places = z > 0.001 ? places() : [:]
         for section in sections {
             let base = pageTop + section.start, isOwn = section.text.surah == moment.surah, layout = section.layout
             guard isOwn || base < size.height + 60 && base + layout.height > top - 100 else { continue }
-            if isOwn, leaving > 0 { washAyah(context, layout, base, right, clamp(1 - z * 3)) }
-            var lifted = Set<Int>()
+            var rows = [Double?](repeating: nil, count: layout.lineCount)
+            for i in rows.indices {
+                let y = base + CGFloat(i + 1) * PageLayout.pitch * layout.size
+                if y > top - 60, y < size.height + 60 { rows[i] = row(i, section, base) }
+            }
+            if isOwn, z < 0.34 { washes(context, layout, base, right, 1 - z * 3, rows) }
+            let isLifted = isOwn && places[active] != nil && lifts(section), lift = eased((z - 0.14) / 0.86)
+            var lifted = false
             for word in layout.words {
+                guard let row = rows[word.line] else { continue }
                 let y = base + word.baseline
-                guard y > top - 60, y < size.height + 40 else { continue }
-                if isOwn, word.ayah == active, let place = places[active] {
-                    lifted.insert(word.index)
-                    let block = block(active), open = position(block.words[word.index], block, place)
-                    let newY = mix(y, place.y + open.y, lift), newSize = mix(layout.size, open.size, lift)
-                    let edge = mix(pageEdge(y), openEdge(active, block, place, newY - newSize * 0.3), lift)
-                    draw(context, active, word.index, x: mix(right - word.right - word.width / 2, middle - open.x, lift), y: newY, size: newSize, place: place, lift: lift, edge: edge)
-                } else if leaving > 0 {
-                    let edge = leaving * pageEdge(y - 8)
-                    guard edge > 0.003 else { continue }
-                    InkFont.quran.word(section.text.verses[word.ayah][word.index].reading.text, marks: section.text.verses[word.ayah][word.index].reading.marks)
-                        .fill(context, left: right - word.right - word.width, baseline: y, size: layout.size, with: .color(theme.ink(theme.ink, edge)))
+                if isLifted, word.ayah == active, let place = places[active] {
+                    lifted = true
+                    let block = block(active), to = block.words[word.index], open = position(to, block, place)
+                    draw(context, active, word.index, x: mix(right - word.right - word.width / 2, middle - open.x, lift), y: mix(y, place.y + open.y, lift),
+                         size: mix(layout.size, open.size, lift), place: place, lift: lift, edge: mix(row, part(active, block, place, to.line), lift), stretch: mix(word.stretch, 1, lift))
+                } else if leaving * row > 0.003 {
+                    let reading = section.text.verses[word.ayah][word.index].reading
+                    InkFont.quran.word(reading.text, marks: reading.marks)
+                        .fill(context, left: right - word.right - word.width, baseline: y, size: layout.size, with: .color(theme.ink(theme.ink, leaving * row)), stretch: word.stretch)
                 }
             }
             for mark in layout.marks {
-                let y = base + mark.y, isActive = isOwn && mark.ayah == active && places[active] != nil, isNear = y > top - 60 && y < size.height + 40
-                if leaving > 0, isNear, !isActive { self.mark(context, mark.ayah, CGPoint(x: right - mark.center, y: y), mark.diameter, leaving * pageEdge(y)) }
-                guard isOwn, let place = places[mark.ayah] else { continue }
-                let m = block(mark.ayah).mark, t = isActive && y > 0 && y < size.height + 40 ? lift : 1
+                guard let row = rows[mark.line] else { continue }
+                let from = CGPoint(x: right - mark.center, y: base + mark.y)
+                guard isLifted, mark.ayah == active, let place = places[active] else { self.mark(context, mark.ayah, from, mark.diameter, leaving * row); continue }
+                let block = block(active), m = block.mark
                 let to = CGPoint(x: middle - mix(m.restCenter, m.center, place.open), y: place.y + mix(m.restY, m.y, place.open))
-                let center = CGPoint(x: mix(right - mark.center, to.x, t), y: mix(y, to.y, t))
-                let edge = mix(pageEdge(y), openEdge(mark.ayah, block(mark.ayah), place, center.y) * mix(0.5, 1, place.open), t)
-                self.mark(context, mark.ayah, center, mix(mark.diameter, mix(m.restDiameter, m.diameter, place.open), t), edge * (isActive && t < 1 ? 1 : isActive && z >= 1 ? 1 : arriving))
+                self.mark(context, active, CGPoint(x: mix(from.x, to.x, lift), y: mix(from.y, to.y, lift)), mix(mark.diameter, mix(m.restDiameter, m.diameter, place.open), lift),
+                          mix(row, part(active, block, place, block.lineCount - 1) * mix(0.55, 1, place.open), lift))
             }
-            guard isOwn, arriving > 0 else { continue }
-            for (ayah, place) in places {
-                let block = block(ayah)
-                for (i, word) in block.words.enumerated() where ayah != active || !lifted.contains(i) {
-                    let p = position(word, block, place), y = place.y + p.y
-                    draw(context, ayah, i, x: middle - p.x, y: y, size: p.size, place: place, lift: 1, edge: openEdge(ayah, block, place, y - p.size * 0.3) * arriving)
+            guard isOwn else { continue }
+            for (ayah, place) in places where ayah != active || !lifted {
+                let block = block(ayah), isRising = ayah == active && !isLifted
+                // Lines that are not lifted off the page rise into their places one after the other.
+                func come(_ line: Int) -> Double { isRising ? eased((z - 0.36 - 0.05 * clamp(Double(line - lastLine + 1), 0, 4)) / 0.34) : arriving }
+                func low(_ line: Int) -> CGFloat { isRising ? 12 * (1 - come(line)) : 0 }
+                for (i, word) in block.words.enumerated() {
+                    let come = come(word.line)
+                    guard come > 0.003 else { continue }
+                    let p = position(word, block, place)
+                    draw(context, ayah, i, x: middle - p.x, y: place.y + p.y + low(word.line), size: p.size, place: place, lift: 1, edge: part(ayah, block, place, word.line) * come)
                 }
+                let m = block.mark, last = block.lineCount - 1
+                mark(context, ayah, CGPoint(x: middle - mix(m.restCenter, m.center, place.open), y: place.y + mix(m.restY, m.y, place.open) + low(last)),
+                     mix(m.restDiameter, m.diameter, place.open), part(ayah, block, place, last) * mix(0.55, 1, place.open) * come(last))
             }
         }
         guard arriving > 0 else { return }
         for thread in threads {
             guard let place = places[thread.ayah] else { continue }
             let block = block(thread.ayah), y = place.y + block.above + CGFloat(thread.line) * block.step + block.below + 1
-            let strength = thread.strength * clamp(z * 5 - 4) * clamp(place.open * 5 - 4) * openEdge(thread.ayah, block, place, y - 20)
+            let strength = thread.strength * arriving * clamp(place.open * 5 - 4) * part(thread.ayah, block, place, thread.line)
             let line = Path(roundedRect: CGRect(x: middle - thread.center - thread.width / 2, y: y, width: thread.width, height: 2.6), cornerRadius: 1.3)
             context.fill(line, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)))
         }
-        // Above the first ayah stands the opening of the surah.
-        if let first = places[0], let text {
-            let y = first.y - 30, hasLine = !text.basmalah.isEmpty, scale = options.scale
-            basmalah(context, text, y - 34 * scale, clamp((y - 76 * scale - top + 10) / 34) * clamp(z * 5 - 4) * Self.rest)
-            let panelTop = y - (hasLine ? 88 * scale : 28) - Self.panelHeight
-            panel(context, text.surah, panelTop, clamp((panelTop - top + 8) / 30) * arriving * 0.9)
+        if let first = places[0], let text, !text.basmalah.isEmpty {
+            let y = first.y - 30 - 34 * scale
+            basmalah(context, text, y, lines.seen(.opening, fits(y - 29 * scale, y + 14 * scale)) * arriving * Self.rest)
         }
     }
 
     /// One word of the open surah, with its ink, colors, hint and, on your turn, the line that stands in for it.
-    private func draw(_ context: GraphicsContext, _ ayah: Int, _ i: Int, x: CGFloat, y: CGFloat, size: CGFloat, place: Place, lift: Double, edge: Double) {
+    private func draw(_ context: GraphicsContext, _ ayah: Int, _ i: Int, x: CGFloat, y: CGFloat, size: CGFloat, place: Place, lift: Double, edge: Double, stretch: CGFloat = 1) {
         guard edge > 0.003, let word = text?.verses[ayah][i] else { return }
         let block = block(ayah), isOwn = ayah == moment.ayah - 1, on = place.open * lift
         let order = block.words.count > 1 ? Double(i) / Double(block.words.count - 1) : 0
         let hidden = isOwn ? eased(veil.value * 1.6 - (isReturning ? 1 - order : order) * 0.6) : 0, covered = hidden * (1 - peek.value)
-        let ground = mix(1, mix(Self.rest, isOwn ? mix(level.value, 1, peek.value) : 1, place.open), lift)
+        // Neighbours are dimmed. Words that are still to come wait in the color of sand, until the voice brings the ink.
+        let ground = mix(1, mix(Self.rest, 1, place.open), lift), waiting = isOwn ? (1 - level.value) * (1 - peek.value) * on : 0
         let said = isOwn && i < inked.count ? inked[i] : 0
         let strength = edge * (1 - covered), ink = InkFont.quran.word(word.reading.text, marks: word.reading.marks), w = ink.width
         if strength > 0.003 {
             var c = context
-            c.translateBy(x: x - w * size / 2, y: y + covered * size * 0.06)
-            c.scaleBy(x: size, y: size)
+            c.translateBy(x: x - w * size * stretch / 2, y: y + covered * size * 0.06)
+            c.scaleBy(x: size * stretch, y: size)
             func shading(_ tone: Tone) -> GraphicsContext.Shading {
-                let low = theme.ink(tone, strength * ground)
-                if said <= 0 || ground > 0.99 { return .color(low) }
-                let high = theme.ink(tone, strength)
+                let low = theme.ink(waiting > 0 ? tone.mixed(with: theme.waiting, waiting) : tone, strength * ground)
+                if said <= 0 || waiting <= 0 { return .color(low) }
+                let high = theme.ink(tone, strength * ground)
                 if said >= 1 { return .color(high) }
                 // The ink runs into the word from the right, as the reciter reads it.
                 let soft = min(w * 0.5, 0.26), at = w + soft / 2 - said * (w + soft)
@@ -409,63 +462,75 @@ final class Stage {
             else { for (family, path) in ink.parts { c.fill(path, with: shading(family.map { theme.ink.mixed(with: $0.tone(theme), tint) } ?? theme.ink)) } }
         }
         if hidden > 0.003 { ruled(context, i, x, y + size * 0.1, w * size - 4, edge * hidden) }
-        if options.hints, let latin = word.reading.latin, on > 0.4 {
-            let weight = edge * eased(on * 1.6 - 0.6) * (1 - covered) * mix(0.55, 1, (mix(ground, 1, said) - Self.rest) / (1 - Self.rest))
-            guard weight > 0.003 else { return }
+        let near = eased(on * 4 - 3) * (1 - covered) * edge // the hint comes once the word has arrived
+        if options.hints, let latin = word.reading.latin, near > 0.003 {
             let hint = InkFont.hint.word(latin)
-            hint.fill(context, left: x - hint.width * hintSize / 2, baseline: y + block.hintBaseline * mix(0.8, 1, place.open), size: hintSize, with: .color(theme.ink(theme.soft, weight)))
+            hint.fill(context, left: x - hint.width * hintSize / 2, baseline: y + block.hintBaseline * mix(0.8, 1, place.open), size: hintSize,
+                      with: .color(theme.ink(theme.soft, near * mix(1, mix(0.78, 1, said), waiting))))
+        }
+        if isOwn, stuck.contains(i), hidden < 1 {
+            let dot = CGRect(x: x - 2.3, y: y + block.below + 0.1, width: 4.6, height: 4.6)
+            context.fill(Path(ellipseIn: dot), with: .color(theme.gold.color.opacity(edge * on * (1 - hidden))))
         }
     }
 
     /// A ruled line that fills at the reciter's pace, so that you keep his tempo without seeing the words.
     private func ruled(_ context: GraphicsContext, _ i: Int, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ strength: Double) {
         let box = CGRect(x: x - width / 2, y: y, width: width, height: 2.4), line = Path(roundedRect: box, cornerRadius: 1.2)
-        context.fill(line, with: .color(theme.ink(theme.ink, 0.16 * strength)))
-        let part = i < paced.count ? paced[i] : 0
+        context.fill(line, with: .color(theme.ink(theme.ink, 0.3 * strength)))
+        let part = i < paced.count ? paced[i] : 0, you = theme.ink(theme.you, 0.95 * strength), start = CGPoint(x: box.maxX - 2.4, y: box.midY)
+        func point(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: start.x - r, y: start.y - r, width: 2 * r, height: 2 * r)) }
+        // A blue point shows where you begin.
+        if i == 0, part == 0 {
+            let ready = eased(moment.ready * 2 - 1)
+            if ready > 0 { context.fill(point(mix(1.2, 3.2, ready)), with: .color(theme.ink(theme.you, 0.95 * strength * ready))) }
+        }
         guard part > 0 else { return }
         let filled = min(width, 2.4 + (width - 2.4) * part)
-        context.fill(Path(roundedRect: CGRect(x: box.maxX - filled, y: y, width: filled, height: 2.4), cornerRadius: 1.2),
-                     with: .color(theme.ink(theme.you, 0.9 * strength * clamp(part * 20))))
+        context.fill(Path(roundedRect: CGRect(x: box.maxX - filled, y: y, width: filled, height: 2.4), cornerRadius: 1.2), with: .color(you))
+        if i == 0, part < 0.12 { context.fill(point(mix(3.2, 1.2, part / 0.12)), with: .color(you)) }
     }
 
     private func mark(_ context: GraphicsContext, _ ayah: Int, _ center: CGPoint, _ diameter: CGFloat, _ strength: Double) {
         guard strength > 0.003 else { return }
-        var c = context
-        c.opacity = strength
-        c.drawLayer { layer in
-            Ornament.rosette(layer, center: center, radius: diameter / 2, theme: theme)
-            let digits = String(ayah + 1).map { String(UnicodeScalar(0x660 + UInt32($0.wholeNumberValue!))!) }.map { InkFont.quran.word($0) }
-            // Set close by the ink of the digits, so that three of them fit inside the ring as well.
-            let gap = 0.095, width = digits.reduce(0) { $0 + $1.box.width } + CGFloat(digits.count - 1) * gap
-            let size = min(diameter * (ayah > 8 ? 0.6 : 0.66), diameter * 0.73 * (digits.count > 2 ? 0.8 : 0.78) / width)
-            let baseline = center.y - (digits.map(\.box.minY).min()! + digits.map(\.box.maxY).max()!) / 2 * size
-            var left = center.x - width * size / 2
-            for digit in digits {
-                digit.fill(layer, left: left - digit.box.minX * size, baseline: baseline, size: size, with: .color(theme.ink.color))
-                left += (digit.box.width + gap) * size
-            }
+        Ornament.rosette(context, center: center, radius: diameter / 2, theme: theme, strength: strength)
+        let digits = String(ayah + 1).map { String(UnicodeScalar(0x660 + UInt32($0.wholeNumberValue!))!) }.map { InkFont.quran.word($0) }
+        // Set close by the ink of the digits, so that three of them fit inside the ring as well.
+        let gap = 0.095, width = digits.reduce(0) { $0 + $1.box.width } + CGFloat(digits.count - 1) * gap
+        let size = min(diameter * (ayah > 8 ? 0.6 : 0.66), diameter * 0.73 * (digits.count > 2 ? 0.8 : 0.78) / width)
+        let baseline = center.y - (digits.map(\.box.minY).min()! + digits.map(\.box.maxY).max()!) / 2 * size
+        var left = center.x - width * size / 2
+        for digit in digits {
+            digit.fill(context, left: left - digit.box.minX * size, baseline: baseline, size: size, with: .color(theme.ink(theme.ink, strength)))
+            left += (digit.box.width + gap) * size
         }
     }
 
-    private func washAyah(_ context: GraphicsContext, _ layout: PageLayout, _ base: CGFloat, _ right: CGFloat, _ strength: Double) {
-        guard strength > 0, wash.value > 0 else { return }
+    /// The chosen ayah, or at the end the whole surah, on a wash of color.
+    private func washes(_ context: GraphicsContext, _ layout: PageLayout, _ base: CGFloat, _ right: CGFloat, _ strength: Double, _ seen: [Double?]) {
+        washOf(moment.ayah - 1, context, layout, base, right, strength * wash.value * (1 - finish.value), seen)
+        washOf(nil, context, layout, base, right, strength * finish.value, seen)
+    }
+
+    private func washOf(_ ayah: Int?, _ context: GraphicsContext, _ layout: PageLayout, _ base: CGFloat, _ right: CGFloat, _ strength: Double, _ seen: [Double?]) {
+        guard strength > 0.003 else { return }
         var lines: [Int: (from: CGFloat, to: CGFloat, y: CGFloat)] = [:]
-        for word in layout.words where word.ayah == moment.ayah - 1 {
+        for word in layout.words where ayah == nil || word.ayah == ayah {
             let old = lines[word.line]
             lines[word.line] = (min(old?.from ?? .infinity, word.right), max(old?.to ?? 0, word.right + word.width), word.baseline)
         }
-        if layout.marks.indices.contains(moment.ayah - 1) {
-            let mark = layout.marks[moment.ayah - 1]
-            if let old = lines[mark.line] { lines[mark.line] = (old.from, mark.center + mark.diameter / 2, old.y) }
+        for mark in layout.marks where ayah == nil || mark.ayah == ayah {
+            if let old = lines[mark.line] { lines[mark.line] = (old.from, max(old.to, mark.center + mark.diameter / 2), old.y) }
         }
-        let rows = lines.sorted { $0.key < $1.key }.map { _, line in
-            CGRect(x: right - line.to - 3.5, y: base + line.y - layout.size * 1.22, width: line.to - line.from + 7, height: layout.size * 1.86)
+        let rows = lines.sorted { $0.key < $1.key }.compactMap { number, line in
+            seen[number].map { (box: CGRect(x: right - line.to - 3.5, y: base + line.y - layout.size * 1.26, width: line.to - line.from + 7, height: layout.size * 2.04), part: $0) }
         }
-        guard let first = rows.first?.minY, let end = rows.last?.maxY else { return }
-        let full = (theme.isDark ? 0.17 : 0.23) * strength * wash.value
-        let stops = [first, top - 6, top + 18, size.height - bottom - 40, size.height - bottom + 20, end].filter { $0 >= first && $0 <= end }.sorted()
-        let gradient = Gradient(stops: stops.map { .init(color: theme.leaf.color.opacity(full * pageEdge($0)), location: ($0 - first) / (end - first)) })
-        context.fill(Path(passage: rows, radius: 8), with: .linearGradient(gradient, startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
+        guard let first = rows.first?.box.minY, let end = rows.last?.box.maxY else { return }
+        let tone = theme.isDark ? Tone(0x2B4C88) : theme.leaf, full = (theme.isDark ? 0.5 : 0.24) * strength
+        let stops = rows.flatMap { row in
+            [row.box.minY, row.box.maxY].map { Gradient.Stop(color: tone.color.opacity(full * row.part), location: clamp(($0 - first) / (end - first))) }
+        }
+        context.fill(Path(passage: rows.map(\.box), radius: 8), with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
     }
 
     private func basmalah(_ context: GraphicsContext, _ text: SurahText, _ y: CGFloat, _ strength: Double) {
@@ -497,6 +562,32 @@ final class Stage {
         let image = renderer.uiImage.map { Image(uiImage: $0) } ?? Image(systemName: "book")
         panels[surah] = image
         return image
+    }
+}
+
+/// A line of text, or anything else that stands on its own, is there or not there. In between it fades for a moment, so that
+/// nothing is ever cut by an edge or left standing half faded.
+@MainActor
+private final class Lines {
+    enum Name: Hashable { case page(Surah, Int), heading(Surah), basmalah(Surah), open(Int, Int), opening }
+    private struct Line { var value: Double, isIn: Bool, frame: Int }
+    private var lines: [Name: Line] = [:], frame = 0
+
+    var areStill: Bool { lines.values.allSatisfy { $0.value == ($0.isIn ? 1 : 0) } }
+    func begin() { frame += 1 }
+
+    /// Notes whether it fits now, and returns how much of it is there.
+    func seen(_ name: Name, _ isIn: Bool) -> Double {
+        let value = lines[name]?.value ?? (isIn ? 1 : 0)
+        lines[name] = Line(value: value, isIn: isIn, frame: frame)
+        return eased(value)
+    }
+
+    /// Moves everything on by a part of the time that a line takes to come or go. What was not drawn last time is forgotten.
+    func advance(_ part: Double) {
+        for (name, line) in lines {
+            if line.frame < frame { lines[name] = nil } else { lines[name]?.value = clamp(line.value + (line.isIn ? part : -part)) }
+        }
     }
 }
 

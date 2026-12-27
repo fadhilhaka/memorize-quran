@@ -115,29 +115,64 @@ extension Selection {
     var words: [ReadingWord] { ReadingBook.shared.words(surah, ayah) }
 }
 
-struct ReadingPosition {
+/// How long your turn lasts, next to what the reciter took.
+enum TurnTime: Int, CaseIterable {
+    case asRecited, longer, untilTapped
+    var title: String { ["As recited", "Longer", "Until I tap"][rawValue] }
+    var note: String { ["As long as the reciter takes.", "About a third longer than the reciter.", "It waits for you at the end."][rawValue] }
+    var pace: Double { self == .asRecited ? 1 : 1.35 }
+}
+
+/// When everything happens for one ayah, in seconds. The ayah settles before the reciter begins, you gather yourself before
+/// your turn, and the words are back before he recites again.
+struct Timeline: Equatable {
+    static let lead = 0.75, wait = 1.0, back = 0.6
+    let mode: Mode
+    /// The length of the recording.
+    let clip: Double
+    var pace = TurnTime.longer.pace
+    /// The end of the first recitation, the end of your turn, and the start of the second recitation.
+    var first: Double { Self.lead + clip }
+    var turn: Double { first + Self.wait + clip * pace }
+    var again: Double { turn + Self.back }
+    var end: Double { mode == .practice ? again + clip : first }
+    /// When the recording starts.
+    var voices: [Double] { mode == .practice ? [Self.lead, again] : [Self.lead] }
+}
+
+/// Where the recitation is: the part, and the time within the recording, also on your turn, when nothing is heard.
+struct ReadingPosition: Equatable {
     enum Phase { case listen, recall, repeatAyah }
     let phase: Phase
-    let milliseconds: Int?
+    let milliseconds: Double
+    /// How far the moment before your turn has gone.
+    var ready = 0.0
+    /// How much is done of the first recitation, your turn and the second recitation.
+    let parts: [Double]
 
-    init(mode: Mode, elapsed: TimeInterval, duration: TimeInterval) {
-        guard duration > 0, duration.isFinite, elapsed.isFinite, elapsed >= 0, elapsed < duration else {
-            phase = .listen; milliseconds = nil; return
+    init(_ timeline: Timeline?, elapsed: TimeInterval) {
+        guard let timeline, timeline.clip > 0, elapsed.isFinite, elapsed < timeline.first || timeline.mode == .practice else {
+            phase = .listen; milliseconds = (timeline?.clip ?? 0) * 1000; parts = [timeline == nil ? 0 : 1, 0, 0]; return
         }
-        let clip = mode == .practice ? duration / 3 : duration
-        if elapsed < clip {
+        let clip = timeline.clip
+        if elapsed < timeline.first {
             phase = .listen
-            milliseconds = Int((elapsed * 1000).rounded())
-        } else if elapsed < 2 * clip {
+            milliseconds = max(0, elapsed - Timeline.lead) * 1000
+            parts = [clamp((elapsed - Timeline.lead) / clip), 0, 0]
+        } else if elapsed < timeline.turn {
             phase = .recall
-            milliseconds = nil
+            let own = elapsed - timeline.first
+            milliseconds = max(0, own - Timeline.wait) / timeline.pace * 1000
+            ready = clamp(own / Timeline.wait)
+            parts = [1, clamp(own / (timeline.turn - timeline.first)), 0]
         } else {
             phase = .repeatAyah
-            milliseconds = Int(((elapsed - 2 * clip) * 1000).rounded())
+            milliseconds = max(0, elapsed - timeline.again) * 1000
+            parts = [1, 1, clamp((elapsed - timeline.again) / clip)]
         }
     }
 
-    func wordIndex(in words: [ReadingWord]) -> Int? { milliseconds.flatMap { Self.wordIndex(at: $0, in: words) } }
+    func wordIndex(in words: [ReadingWord]) -> Int? { phase == .recall ? nil : Self.wordIndex(at: Int(milliseconds.rounded()), in: words) }
 
     static func wordIndex(at milliseconds: Int, in words: [ReadingWord]) -> Int? {
         guard let i = words.lastIndex(where: { ($0.timing?.lowerBound ?? .max) <= milliseconds }),

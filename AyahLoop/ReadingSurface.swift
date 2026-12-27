@@ -82,12 +82,13 @@ private final class TouchView: UIScrollView, UIScrollViewDelegate, UIGestureReco
     }
 
     @objc private func tap(_ gesture: UITapGestureRecognizer) {
+        // On your turn a tap says that you are done.
+        if stage.isOpen, stage.moment.phase == .recall { Task { await player.finishTurn() }; return }
         guard let place = stage.hit(gesture.location(in: superview)) else { return }
         let isOwn = place.surah == player.selection.surah && place.ayah == player.selection.ayah
         if stage.isOpen, isOwn {
-            // On your turn the words are hidden, so a touch doesn't start the reciter.
-            if stage.moment.phase != .recall || !player.isPlaying { say(place.word) }
-        } else if isOwn {
+            say(place.word)
+        } else if isOwn, !player.isComplete {
             player.open()
         } else {
             choose(place.surah, place.ayah)
@@ -106,8 +107,8 @@ private final class TouchView: UIScrollView, UIScrollViewDelegate, UIGestureReco
 
     @objc private func peek(_ gesture: UILongPressGestureRecognizer) {
         switch gesture.state {
-        case .began: stage.isPeeking = true
-        case .ended, .cancelled, .failed: stage.isPeeking = false
+        case .began: stage.isPeeking = true; player.hold(true)
+        case .ended, .cancelled, .failed: stage.isPeeking = false; player.hold(false)
         default: return
         }
         conductor.wake()

@@ -1,5 +1,5 @@
 // Ornament built from geometry: strapwork by the polygons-in-contact method, woven over and under.
-import { env, rgba, lerp } from './kit.js';
+import { rgba, mix } from './kit.js';
 const TAU = Math.PI * 2;
 
 /// The star motif of a regular polygon: from the middle of each side two straps leave at `angle` to the side.
@@ -101,7 +101,7 @@ export function scallop(x, cx, cy, r, n, depth, turn = 0) {
   x.closePath();
 }
 
-const TAU2 = TAU;
+const TIP = 2.5;
 /// The surah panel: strapwork, a cartouche with the surah's name in Kufic, gold rules.
 export function panel(x, l, t, w, h, title, T, drawTitle) {
   x.save(); x.translate(l, t);
@@ -112,34 +112,35 @@ export function panel(x, l, t, w, h, title, T, drawTitle) {
   x.translate(b, b);
   x.beginPath(); x.rect(0, 0, iw, ih); x.save(); x.clip();
   x.fillStyle = T.lapis; x.fillRect(0, 0, iw, ih);
-  const side = ih / 2 / (1 + Math.SQRT2), step = ih / 2;
+  // The stars repeat a whole number of times, two rows high, so that the frame cuts none of them anywhere but in the middle.
+  const n = Math.round(iw / (ih / 2)), step = iw / n, side = step / (1 + Math.SQRT2);
   panel.cache ??= new Map();
   const key = iw.toFixed(1) + '/' + ih.toFixed(1);
-  if (!panel.cache.has(key)) panel.cache.set(key, octagonField(iw, ih, side, 67.5 * Math.PI / 180, (iw / 2) % step, step));
+  if (!panel.cache.has(key)) panel.cache.set(key, octagonField(iw, ih, side, 67.5 * Math.PI / 180, 0, ih / 2));
   const f = panel.cache.get(key);
   x.beginPath(); for (const s of f.stars) starPath(x, s.pts); x.fillStyle = T.lapis2; x.fill();
   x.beginPath(); for (const s of f.small) starPath(x, s.pts); x.fillStyle = T.red; x.fill();
   strapwork(x, f, { band: 1.05, gap: .6, gold: T.leaf, ground: T.lapis2 });
   x.fillStyle = T.leaf2;
   for (const s of f.stars) { x.beginPath(); scallop(x, s.cx, s.cy, 1.5, 8, .7); x.fill(); }
-  // Cartouche
-  const cw = iw * .665, ch = ih * .8, cl = (iw - cw) / 2, ct = (ih - ch) / 2;
-  cartouche(x, cl - 4.6, ct - 2.9, cw + 9.2, ch + 5.8); x.fillStyle = T.lapis2; x.fill();
-  cartouche(x, cl - 2.6, ct - 1.7, cw + 5.2, ch + 3.4); x.fillStyle = T.leaf; x.fill();
+  // The cartouche runs from frame to frame, with its points on the axis of a star.
+  const cl = step * TIP, cw = iw - 2 * cl, ct = -1.2, ch = ih + 2.4;
+  cartouche(x, cl - 4, ct - 3, cw + 8, ch + 6); x.fillStyle = T.lapis2; x.fill();
+  cartouche(x, cl - 2, ct - 1.4, cw + 4, ch + 2.8); x.fillStyle = T.leaf; x.fill();
   cartouche(x, cl, ct, cw, ch); x.fillStyle = T.lapis; x.fill();
-  cartouche(x, cl + 3.4, ct + 2.2, cw - 6.8, ch - 4.4); x.strokeStyle = rgba(T.leaf, .55); x.lineWidth = .5; x.stroke();
-  drawTitle(x, iw / 2, ih / 2, cw - ch, ch);
+  cartouche(x, cl + 4.4, 3.4, cw - 8.8, ih - 6.8); x.strokeStyle = rgba(T.leaf, .55); x.lineWidth = .5; x.stroke();
+  drawTitle(x, iw / 2, ih / 2, cw - ih, ih);
   x.restore(); x.restore();
 }
 
 /// The rosette that closes an ayah, with its number. `r` is the outer radius.
 export function rosette(x, cx, cy, r, T, a = 1) {
-  x.save(); x.globalAlpha *= a;
-  x.beginPath(); scallop(x, cx, cy, r * .84, 12, r * .115, Math.PI / 12); x.fillStyle = T.leaf; x.fill();
-  x.beginPath(); scallop(x, cx, cy, r * .84, 12, r * .115, Math.PI / 12); x.strokeStyle = T.gold; x.lineWidth = r * .05; x.stroke();
-  x.fillStyle = T.dark ? T.red : T.lapis;
+  // Colors are mixed with the paper, not made see-through, so that a dimmed rosette keeps its drawing. The middle stays open.
+  const dim = c => a >= 1 ? c : mix(T.paper, c, a); x.save();
+  x.beginPath(); scallop(x, cx, cy, r * .84, 12, r * .115, Math.PI / 12); x.moveTo(cx + r * .73, cy); x.arc(cx, cy, r * .73, 0, TAU); x.fillStyle = dim(T.leaf); x.fill('evenodd');
+  x.beginPath(); scallop(x, cx, cy, r * .84, 12, r * .115, Math.PI / 12); x.strokeStyle = dim(T.gold); x.lineWidth = r * .05; x.stroke();
+  x.fillStyle = dim(T.dark ? T.red : T.lapis);
   for (let i = 0; i < 12; i++) { const q = i * TAU / 12 + Math.PI / 12 + Math.PI / 12; x.beginPath(); x.arc(cx + r * .845 * Math.cos(q), cy + r * .845 * Math.sin(q), r * .055, 0, TAU); x.fill(); }
-  x.beginPath(); x.arc(cx, cy, r * .73, 0, TAU); x.fillStyle = T.paper; x.fill();
-  x.lineWidth = r * .05; x.strokeStyle = T.gold; x.stroke();
+  x.beginPath(); x.arc(cx, cy, r * .73, 0, TAU); x.lineWidth = r * .05; x.strokeStyle = dim(T.gold); x.stroke();
   x.restore();
 }

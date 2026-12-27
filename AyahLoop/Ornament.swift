@@ -143,20 +143,21 @@ enum Ornament {
         c.translateBy(x: inner.minX, y: inner.minY)
         c.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: h)))
         c.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(theme.lapis.color))
-        let step = h / 2
-        let field = fields[inner.size] ?? Strapwork(size: inner.size, side: step / (1 + 2.squareRoot()), angle: .pi * 3 / 8,
-                                                    origin: CGPoint(x: (w / 2).truncatingRemainder(dividingBy: step), y: step))
+        // The stars repeat a whole number of times, two rows high, so that the frame cuts none of them anywhere but in the middle.
+        let step = w / (w / (h / 2)).rounded()
+        let field = fields[inner.size] ?? Strapwork(size: inner.size, side: step / (1 + 2.squareRoot()), angle: .pi * 3 / 8, origin: CGPoint(x: 0, y: h / 2))
         fields[inner.size] = field
         c.fill(Strapwork.outline(field.stars), with: .color(theme.deepLapis.color))
         c.fill(Strapwork.outline(field.squares), with: .color(theme.red.color))
         field.draw(c, band: 1.05, gap: 0.6, gold: theme.leaf.color, ground: theme.deepLapis.color)
         for star in field.stars { c.fill(scallop(center: star.center, radius: 1.5, petals: 8, depth: 0.7), with: .color(theme.paleLeaf.color)) }
-        let label = CGRect(x: w * 0.1675, y: h * 0.1, width: w * 0.665, height: h * 0.8)
-        c.fill(cartouche(label.insetBy(dx: -4.6, dy: -2.9)), with: .color(theme.deepLapis.color))
-        c.fill(cartouche(label.insetBy(dx: -2.6, dy: -1.7)), with: .color(theme.leaf.color))
+        // The cartouche runs from frame to frame, with its points on the axis of a star.
+        let label = CGRect(x: step * 2.5, y: -1.2, width: w - step * 5, height: h + 2.4)
+        c.fill(cartouche(label.insetBy(dx: -4, dy: -3)), with: .color(theme.deepLapis.color))
+        c.fill(cartouche(label.insetBy(dx: -2, dy: -1.4)), with: .color(theme.leaf.color))
         c.fill(cartouche(label), with: .color(theme.lapis.color))
-        c.stroke(cartouche(label.insetBy(dx: 3.4, dy: 2.2)), with: .color(theme.leaf.color.opacity(0.55)), lineWidth: 0.5)
-        let size = min(27, 31.5 / title.box.height, (label.width - label.height) / title.box.width)
+        c.stroke(cartouche(CGRect(x: label.minX + 4.4, y: 3.4, width: label.width - 8.8, height: h - 6.8)), with: .color(theme.leaf.color.opacity(0.55)), lineWidth: 0.5)
+        let size = min(31, 34 / title.box.height, (label.width - h) / title.box.width)
         title.fill(c, left: w / 2 - title.box.midX * size, baseline: h / 2 - title.box.midY * size, size: size, with: .color(theme.paleLeaf.color))
     }
 
@@ -194,20 +195,22 @@ enum Ornament {
         name.fill(context, left: c - name.box.midX * size, baseline: c - name.box.midY * size, size: size, with: .color(theme.paleLeaf.color))
     }
 
-    /// The rosette that closes an ayah.
-    static func rosette(_ context: GraphicsContext, center: CGPoint, radius r: CGFloat, theme: Theme) {
+    /// The rosette that closes an ayah. Its colors are mixed with the paper, not made see-through, so that a dimmed one
+    /// keeps its drawing. The middle stays open.
+    static func rosette(_ context: GraphicsContext, center: CGPoint, radius r: CGFloat, theme: Theme, strength: Double = 1) {
         let edge = scallop(center: center, radius: r * 0.84, petals: 12, depth: r * 0.115, turn: .pi / 12)
-        context.fill(edge, with: .color(theme.leaf.color))
-        context.stroke(edge, with: .color(theme.gold.color), lineWidth: r * 0.05)
+        let disc = Path(ellipseIn: CGRect(x: center.x - r * 0.73, y: center.y - r * 0.73, width: r * 1.46, height: r * 1.46))
+        var band = edge
+        band.addPath(disc)
+        context.fill(band, with: .color(theme.ink(theme.leaf, strength)), style: FillStyle(eoFill: true))
+        context.stroke(edge, with: .color(theme.ink(theme.gold, strength)), lineWidth: r * 0.05)
         let dots = Path { path in
             for i in 0..<12 {
                 let a = CGFloat(i) * .pi / 6 + .pi / 6
                 path.addEllipse(in: CGRect(x: center.x + r * 0.845 * cos(a) - r * 0.055, y: center.y + r * 0.845 * sin(a) - r * 0.055, width: r * 0.11, height: r * 0.11))
             }
         }
-        context.fill(dots, with: .color(theme.isDark ? theme.red.color : theme.lapis.color))
-        let disc = Path(ellipseIn: CGRect(x: center.x - r * 0.73, y: center.y - r * 0.73, width: r * 1.46, height: r * 1.46))
-        context.fill(disc, with: .color(theme.paper.color))
-        context.stroke(disc, with: .color(theme.gold.color), lineWidth: r * 0.05)
+        context.fill(dots, with: .color(theme.ink(theme.isDark ? theme.red : theme.lapis, strength)))
+        context.stroke(disc, with: .color(theme.ink(theme.gold, strength)), lineWidth: r * 0.05)
     }
 }

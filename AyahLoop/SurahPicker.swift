@@ -149,22 +149,23 @@ struct DownloadButton: View {
 
 struct AyahPicker: View {
     @ObservedObject var player: RecitationPlayer
+    let surah: Surah
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let selection = player.selection, theme = Theme(scheme), count = selection.surah.info.count
+        let selection = player.selection, theme = Theme(scheme), count = surah.info.count, isOwn = selection.surah == surah
         VStack(spacing: 0) {
-            Text(selection.surah.info.name).font(.title(19, relativeTo: .headline)).foregroundStyle(theme.ink.color)
+            Text(surah.info.name).font(.title(19, relativeTo: .headline)).foregroundStyle(theme.ink.color)
                 .padding(.top, 26).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
             ScrollViewReader { scroll in
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 10)], spacing: 10) {
                         ForEach(1...count, id: \.self) { number in
-                            let isCurrent = number == selection.ayah
+                            let isCurrent = isOwn && number == selection.ayah
                             Button {
-                                let choice = Selection(surah: selection.surah, ayah: number, mode: selection.mode)
-                                Task { await player.select(choice, play: player.isPlaying) }
+                                let choice = Selection(surah: surah, ayah: number, mode: selection.mode)
+                                Task { await player.select(choice, play: isOwn && player.isPlaying) }
                                 dismiss()
                             } label: {
                                 Text("\(number)")
@@ -182,7 +183,7 @@ struct AyahPicker: View {
                     .padding(.horizontal, 22)
                     .padding(.vertical, 8)
                 }
-                .onAppear { scroll.scrollTo(selection.ayah, anchor: .center) }
+                .onAppear { if isOwn { scroll.scrollTo(selection.ayah, anchor: .center) } }
             }
         }
         // A short surah needs only a low sheet.

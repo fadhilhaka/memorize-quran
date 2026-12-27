@@ -1,4 +1,4 @@
-// Plays an ayah: once, or twice with a silence of the same length in between. The clock is the audio's own.
+// Plays an ayah at the moments given, with silence around it. The clock is the audio's own.
 export class Recitation {
   constructor(seconds, folder) { this.seconds = seconds; this.folder = folder; this.sounds = new Map(); this.sources = []; this.on = false; this.base = 0; this.from = 0; this.turn = 0; }
   duration(recording) { return this.sounds.get(recording)?.duration ?? this.seconds[recording] ?? null; }
@@ -15,7 +15,7 @@ export class Recitation {
   }
   prepare(recording) { if (this.context && this.seconds[recording] != null && !this.sounds.has(recording)) this.sound(recording).catch(() => {}); }
 
-  async play(recording, at, practice) {
+  async play(recording, at, voices) {
     this.wake(); this.quiet(); this.on = false; this.base = at; const turn = ++this.turn;
     let sound = this.sounds.get(recording);
     if (!sound) { try { sound = await this.sound(recording); } catch { if (turn === this.turn) this.onfail?.(); return; } if (turn !== this.turn) return; }
@@ -24,7 +24,7 @@ export class Recitation {
       if (at <= begin) source.start(now + begin - at); else if (at < begin + d) source.start(now, at - begin); else return;
       this.sources.push(source);
     };
-    start(0); if (practice) start(2 * d);
+    voices.forEach(start);
     this.from = now; this.on = true; this.prepare(recording + 1);
   }
   quiet() { for (const s of this.sources) { try { s.stop(); } catch {} s.disconnect(); } this.sources = []; }
