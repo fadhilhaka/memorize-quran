@@ -114,7 +114,7 @@ struct SurahPicker: View {
         let ayahs = "\(surah.info.count) ayahs"
         switch state {
         case .ready: return ayahs
-        case .absent: return "\(ayahs) \u{00B7} \(Self.size(surah.megabytes))"
+        case .absent: return "\(ayahs) \u{00B7} \(surah.megabytes) MB"
         case .waiting: return "\(ayahs) \u{00B7} waiting"
         case .loading(let part): return "\(ayahs) \u{00B7} \(Int(part * 100))%"
         case .failed(let problem): return problem
