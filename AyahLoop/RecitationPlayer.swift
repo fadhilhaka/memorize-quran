@@ -169,7 +169,7 @@ final class RecitationPlayer: ObservableObject {
         generation += 1
         output.pause()
         isPlaying = false
-        await start(at: turn)
+        await start(at: turn + 0.01) // just past it, whatever the player rounds to
     }
 
     /// Stops at the end of your turn, until you go on.
