@@ -1,0 +1,7 @@
+name = "hifz-quran-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+QF_ENV = "production"         # "prelive" for test credentials (check its API host first)
+QF_SCOPE = "content.quran.read"

@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Xcode (Hifz.xcodeproj is generated from project.yml by XcodeGen)
+Hifz.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/**/Package.resolved
+
+# Signing files
+*.p8
+*.p12
+*.mobileprovision
+
+# Cloudflare Worker
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
