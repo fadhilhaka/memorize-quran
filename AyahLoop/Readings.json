@@ -49,7 +49,7 @@
       {"text": "ٱلْمَغْضُوبِ", "latin": "al-maghḍūbi", "startMS": 4220, "endMS": 5290, "marks": [{"offset": 0, "length": 1, "rule": "hamzat_wasl"}]},
       {"text": "عَلَيْهِمْ", "latin": "ʿalayhim", "startMS": 5300, "endMS": 6320, "marks": []},
       {"text": "وَلَا", "latin": "walā", "startMS": 6330, "endMS": 6630, "marks": []},
-      {"text": "ٱلضَّآلِّينَ", "latin": "aḍ-ḍālīna", "startMS": 6640, "endMS": 12320, "marks": [{"offset": 0, "length": 1, "rule": "hamzat_wasl"}, {"offset": 1, "length": 1, "rule": "lam_shamsiyyah"}, {"offset": 5, "length": 2, "rule": "madd_6"}, {"offset": 10, "length": 1, "rule": "madd_246"}]}
+      {"text": "ٱلضَّآلِّينَ", "latin": "aḍ-ḍāllīna", "startMS": 6640, "endMS": 12320, "marks": [{"offset": 0, "length": 1, "rule": "hamzat_wasl"}, {"offset": 1, "length": 1, "rule": "lam_shamsiyyah"}, {"offset": 5, "length": 2, "rule": "madd_6"}, {"offset": 10, "length": 1, "rule": "madd_246"}]}
     ],
     "112:1": [
       {"text": "قُلْ", "latin": "qul", "startMS": 30, "endMS": 390, "marks": []},
@@ -70,7 +70,7 @@
     "112:4": [
       {"text": "وَلَمْ", "latin": "walam", "startMS": 30, "endMS": 650, "marks": []},
       {"text": "يَكُن", "latin": "yakun", "startMS": 660, "endMS": 1130, "marks": [{"offset": 4, "length": 1, "rule": "idghaam_no_ghunnah"}]},
-      {"text": "لَّهُۥ", "latin": "lahu", "startMS": 1140, "endMS": 2040, "marks": [{"offset": 0, "length": 3, "rule": "idghaam_no_ghunnah"}, {"offset": 5, "length": 1, "rule": "madd_2"}]},
+      {"text": "لَّهُۥ", "latin": "lahū", "startMS": 1140, "endMS": 2040, "marks": [{"offset": 0, "length": 3, "rule": "idghaam_no_ghunnah"}, {"offset": 5, "length": 1, "rule": "madd_2"}]},
       {"text": "كُفُوًا", "latin": "kufuwan", "startMS": 2050, "endMS": 2950, "marks": []},
       {"text": "أَحَدٌۢ", "latin": "aḥadun", "startMS": 2960, "endMS": 3570, "marks": [{"offset": 4, "length": 1, "rule": "qalqalah"}]}
     ],
