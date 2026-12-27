@@ -432,7 +432,7 @@ final class Stage {
         if let place = places[active] { // a sign that an ayah too long for the screen goes on below
             let block = block(active), end = place.y + block.above + CGFloat(block.lineCount - 1) * block.step + block.hintBaseline + 10
             let goesOn = block.height > room - 40 && !moment.isPlaying && end > size.height - bottom + 4
-            let strength = lines.seen(.more, goesOn ? 0 : 1) * arriving, y = size.height - bottom + 9
+            let strength = lines.seen(.more, goesOn ? 0 : 1) * arriving, y = size.height - bottom + 3
             if strength > 0.003 {
                 let sign = Path { $0.addLines([CGPoint(x: middle - 6.5, y: y - 2.4), CGPoint(x: middle, y: y + 2.4), CGPoint(x: middle + 6.5, y: y - 2.4)]) }
                 context.stroke(sign, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))

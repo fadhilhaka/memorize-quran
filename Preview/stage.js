@@ -311,7 +311,7 @@ export class Stage {
     }
     const f = focus.get(this.now.ayah - 1); if (f) { // a sign that an ayah too long for the screen goes on below
       const b = this.block(this.now.ayah - 1), end = f.y + b.above + (b.lines - 1) * b.step + b.hintY + 10, foot = this.H - this.bottom;
-      const more = b.height > foot - this.top - 40 && !this.now.playing && end > foot + 4, s = this.seen('more', more ? 0 : 1) * a, y = foot + 9, mid = this.W / 2;
+      const more = b.height > foot - this.top - 40 && !this.now.playing && end > foot + 4, s = this.seen('more', more ? 0 : 1) * a, y = foot + 3, mid = this.W / 2;
       if (s > .003) { x.beginPath(); x.moveTo(mid - 6.5, y - 2.4); x.lineTo(mid, y + 2.4); x.lineTo(mid + 6.5, y - 2.4); x.lineCap = x.lineJoin = 'round'; x.lineWidth = 1.8; x.strokeStyle = rgba(T.dark ? T.leaf : '#C08A2A', s); x.stroke(); }
     }
     if (this.before !== null && this.text.basmala) { const Z = this.zoom, y = this.before - 34 * Z; this.basmala(x, y, this.text, 24 * Z, this.seen('opening', this.over(y - 29 * Z, y + 14 * Z)) * a * REST); }

@@ -45,7 +45,7 @@ export class App {
   }
   resize(W, H) {
     this.W = W; this.H = H; const s = this.stage;
-    s.top = this.safe.top + 60; s.bottom = this.safe.bottom + 206; s.resize(W, H);
+    s.top = this.safe.top + 60; s.bottom = this.safe.bottom + 199.5; s.resize(W, H);
   }
   get T() { return K.themes[this.theme]; }
   setTheme(name) { this.theme = name; this.stage.setTheme(name); }
