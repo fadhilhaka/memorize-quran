@@ -8,6 +8,7 @@ final class RecitationPlayer: ObservableObject {
     static let shared = RecitationPlayer(output: AVPlayer(), defaults: .standard, systemPlayback: true)
     @Published private(set) var selection: Selection
     @Published private(set) var isPlaying = false
+    /// Whether the chosen ayah is open. Playing opens it, and it closes at the end of the surah.
     @Published private(set) var hasStarted = false
     @Published private(set) var problem: String?
     private let output: AVPlayer
@@ -116,6 +117,11 @@ final class RecitationPlayer: ObservableObject {
         output.pause()
         isPlaying = false
         publish()
+    }
+
+    /// Opens the chosen ayah to read it, without playing it.
+    func open() {
+        hasStarted = true
     }
 
     /// Stops the ayah and goes back to the page.

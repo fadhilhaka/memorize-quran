@@ -369,7 +369,7 @@ final class Stage {
         for thread in threads {
             guard let place = places[thread.ayah] else { continue }
             let block = block(thread.ayah), y = place.y + block.above + CGFloat(thread.line) * block.step + block.below + 1
-            let strength = thread.strength * clamp(z * 5 - 4) * place.open * openEdge(thread.ayah, block, place, y - 20)
+            let strength = thread.strength * clamp(z * 5 - 4) * clamp(place.open * 5 - 4) * openEdge(thread.ayah, block, place, y - 20)
             let line = Path(roundedRect: CGRect(x: middle - thread.center - thread.width / 2, y: y, width: thread.width, height: 2.6), cornerRadius: 1.3)
             context.fill(line, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)))
         }
@@ -561,9 +561,9 @@ extension Stage {
                 frames[word.ayah] = frames[word.ayah]?.union(box) ?? box
             }
             return frames.sorted { $0.key < $1.key }.map { ayah, box in
-                Spoken(label: "Ayah \(ayah + 1), " + section.text.verses[ayah].map(\.reading.text).joined(separator: " "), value: section.text.surah.info.name,
-                       hint: "Choose this ayah", frame: box, surah: section.text.surah, ayah: ayah + 1, word: nil,
-                       isCurrent: section.text.surah == moment.surah && ayah == moment.ayah - 1)
+                let isCurrent = section.text.surah == moment.surah && ayah == moment.ayah - 1
+                return Spoken(label: "Ayah \(ayah + 1), " + section.text.verses[ayah].map(\.reading.text).joined(separator: " "), value: section.text.surah.info.name,
+                              hint: isCurrent ? "Open this ayah" : "Choose this ayah", frame: box, surah: section.text.surah, ayah: ayah + 1, word: nil, isCurrent: isCurrent)
             }
         }
     }

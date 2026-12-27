@@ -81,6 +81,7 @@ struct PlayerView: View {
         stage.size = CGSize(width: frame.size.width + insets.leading + insets.trailing, height: frame.size.height + insets.top + insets.bottom)
         stage.top = insets.top + frame.bars.width + 8
         stage.bottom = max(8, insets.bottom) + frame.bars.height + 8
+        conductor.advance(0)
         conductor.wake()
     }
 
@@ -149,7 +150,7 @@ struct PlayerView: View {
         case .ready: break
         }
         if let problem = player.problem { return Caption(title: "The recitation stopped", note: problem, isProblem: true) }
-        if !player.hasStarted {
+        if !player.isPlaying, player.progress == 0 {
             return practice ? Caption(title: "Practice from ayah \(choice.ayah)", note: "Hear it, recite it, hear it again.")
                 : Caption(title: "Listen from ayah \(choice.ayah)", note: "Each ayah once, without a pause.")
         }
@@ -191,7 +192,7 @@ struct PlayerView: View {
             }
             .frame(width: 98, height: 84)
             side("forward.end.fill", "Next ayah", isOn: choice.moved(by: 1) != nil) { await player.move(1) }
-            if player.hasStarted { side("book.pages", "Back to the page") { player.close() } }
+            if player.hasStarted { side("book", "Back to the page") { player.close() } }
             else { side("square.grid.3x3", "Choose ayah") { sheet = .ayahs } }
         }
         .buttonStyle(Press())

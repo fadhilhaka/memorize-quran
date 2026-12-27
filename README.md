@@ -14,7 +14,11 @@ The arrow beside a surah downloads it. A surah plays only when all of its ayahs 
 
 ## Reading on iPhone
 
-After play, the current ayah appears with approximate word highlighting synchronized to the audio. Beside a long ayah the controls stay in view and the text scrolls along. Pausing freezes the highlight; the quiet recall interval and trailing silence have no highlighted word. Tap a word to start there on the first pass and continue in context, not as isolated speech. Each word carries a Latin pronunciation hint below it: macrons mark long vowels, doubled consonants show shadda, and hints follow the reciter's actual pronunciation, such as assimilated sun letters. Final written endings are shown even where the reciter drops them when pausing at a verse end. A hyphen sets off the article, a joined particle before a hamzah, and letters that would otherwise be read as one, as in "akhadhat-hum". The Tajwid guide explains the rules marked in that ayah and can toggle their colors. Text, timings and font are bundled for offline use.
+Ayah Loop opens on a page set like a mushaf: full lines, the surah's name in a panel of strapwork, a rosette with its number after every ayah, and the following surahs below. Tap an ayah to choose it, and once more to open it for reading, which needs no recording. After play, the chosen ayah lifts off the page and opens in the middle, with its neighbours above and below in lighter ink. The words fill with ink as they are recited and a gold line runs under them, approximately in time with the audio. On your turn the words give way to lines that fill at the reciter's pace; hold to peek. When he recites again, the words come back one by one. Pull up or down for the next or previous ayah, or to look ahead in a long one. Pausing freezes the ink. Tap a word to start there on the first pass and continue in context, not as isolated speech. The book button returns to the page.
+
+The Aa button hides or shows the lines for your turn, the pronunciation hints and the tajwid colors, and explains the rules marked in the chosen ayah. The page follows the system's text size, dark appearance and Reduce Motion, and VoiceOver reads the ayahs on the page and the words of the open ayah.
+
+Each word carries a Latin pronunciation hint below it: macrons mark long vowels, doubled consonants show shadda, and hints follow the reciter's actual pronunciation, such as assimilated sun letters. Final written endings are shown even where the reciter drops them when pausing at a verse end. A hyphen sets off the article, a joined particle before a hamzah, and letters that would otherwise be read as one, as in "akhadhat-hum". Text, timings and fonts are bundled for offline use.
 
 Some parts are missing because their source has nothing usable, and the app then leaves them out: 105 of the 77,430 words, in 48 ayahs, have no timing and are not highlighted (in 10:1 and 13:1 no word has one), and 3 words have no Latin hint because they carry a special sign (11:41, 12:11 and 41:44). Pause marks are not part of this edition of the text and are not shown.
 
@@ -23,10 +27,12 @@ Some parts are missing because their source has nothing usable, and the app then
 From the repository root:
 
 ```sh
-python3 -m http.server 8127 --bind 127.0.0.1 --directory Preview
+python3 -m http.server 8127 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8127/>. The offline browser walkthrough opens paused on the player for design purposes; the actual CarPlay interface starts in a list. The walkthrough is illustrative and still shows the first four surahs, and Apple controls the final CarPlay layout.
+Open <http://127.0.0.1:8127/Preview/>. It is the iPhone design in the browser: the same layout, ornament and motion, drawn on one canvas from the app's own readings. All 114 surahs can be read; the four with recordings in this repository play. Space plays and pauses, the arrow keys go from ayah to ayah, S opens the surahs and Escape returns to the page. `Tools/build_preview.py` makes the letter shapes in `Preview/data`; run it again after the readings change.
+
+<http://127.0.0.1:8127/Preview/CarPlay/> is a walkthrough of the car screens for design purposes. It opens paused on the player; the actual CarPlay interface starts in a list. It shows four surahs, and Apple controls the final CarPlay layout.
 
 Open [AyahLoop.xcodeproj](AyahLoop.xcodeproj) in Xcode and run the AyahLoop scheme on an iPhone simulator. The checked-in project can optionally be regenerated with `xcodegen generate`; regeneration overwrites project signing edits.
 
@@ -34,9 +40,11 @@ Open [AyahLoop.xcodeproj](AyahLoop.xcodeproj) in Xcode and run the AyahLoop sche
 
 Recitations are by Mishary Rashid Alafasy, from [Al Quran Cloud](https://alquran.cloud/cdn), edition `ar.alafasy` at 128 kbps, source numbers 1-6236. Only 1-7 and 6222-6236 are in this repository; the app downloads the others from the same source. Its [terms](https://alquran.cloud/terms-and-conditions) permit streaming, embedding and downloading for personal and educational use and ask apps to keep the files they fetched; copyright remains with the reciter. Verify recitation and distribution rights before public release, and do not add further recordings to this public repository before then.
 
-Arabic: [Tanzil Project](https://tanzil.net/), [Uthmani 1.0.2](https://github.com/cpfair/quran-tajweed/files/7281388/quran-uthmani.txt) ([terms](https://tanzil.net/docs/Text_License)). `Tools/Sources/quran-uthmani.txt` is a verbatim copy with its notice, and each file in `AyahLoop/Readings` repeats the notice. The text puts the basmala before the first ayah of 112 surahs; it is not in those recordings and isn't shown. Al-Fatihah 1:1 is the basmala, and At-Tawbah has none.
+Arabic: [Tanzil Project](https://tanzil.net/), [Uthmani 1.0.2](https://github.com/cpfair/quran-tajweed/files/7281388/quran-uthmani.txt) ([terms](https://tanzil.net/docs/Text_License)). `Tools/Sources/quran-uthmani.txt` is a verbatim copy with its notice, and each file in `AyahLoop/Readings` repeats the notice. The text puts the basmala before the first ayah of 112 surahs; it is not in those recordings, so it stands above the first ayah without being recited. Al-Fatihah 1:1 is the basmala, and At-Tawbah has none.
 
 Collin Fair's [quran-align](https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24) (Alafasy_128kbps) and [quran-tajweed](https://github.com/cpfair/quran-tajweed/tree/496f71cd191da00fa2a37ded79dbbddb033bb0ad) data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The readings pair timestamps with per-word UTF-16 rule ranges. Joined rules can span words. Word boundaries are approximate; markings illustrate selected rules, not a substitute for a teacher. The Latin transliteration is prepared for this app: `Tools/latin.py` reads it off the letters and signs of the Tanzil text. [Amiri Quran](https://github.com/aliftype/amiri) is bundled under the [SIL Open Font License](AyahLoop/AmiriQuran-OFL.txt).
+
+The titles over the surahs are set in a cut of [Reem Kufi](https://github.com/aliftype/reem-kufi) ([license](AyahLoop/ReemKufi-OFL.txt)), Latin titles and hints in cuts of [Source Serif 4](https://github.com/adobe-fonts/source-serif) ([license](AyahLoop/SourceSerif-OFL.txt)), all under the SIL Open Font License and renamed as it asks of changed versions. The browser version also draws letters of [Inter](https://github.com/rsms/inter), under the same license. The strapwork, rosettes, covers and icon are drawn by the code from geometry; no artwork was copied.
 
 ## Rebuilding and checking the data
 

@@ -280,7 +280,7 @@ export class Stage {
     for (const t of this.threads) {
       const f = focus.get(t.ayah); if (!f) continue;
       const b = this.block(t.ayah), y = f.y + b.above + t.line * b.step + b.below + 1, e = this.edge(y - 20) * clamp(z * 5 - 4);
-      K.roundRect(x, this.W / 2 - t.c - t.w / 2, y, t.w, 2.6, 1.3); x.fillStyle = rgba(T.dark ? T.leaf : '#C08A2A', t.a * a * f.a * e); x.fill();
+      K.roundRect(x, this.W / 2 - t.c - t.w / 2, y, t.w, 2.6, 1.3); x.fillStyle = rgba(T.dark ? T.leaf : '#C08A2A', t.a * a * clamp(f.a * 5 - 4) * e); x.fill();
     }
     if (this.before !== null) { // above the first ayah: the surah's own opening
       const s = this.text, y = this.before;

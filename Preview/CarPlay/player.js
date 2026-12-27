@@ -1,8 +1,8 @@
 const catalog = [
-  {name: 'Al-Fatihah', first: 1, count: 7},
-  {name: 'Al-Ikhlas', first: 6222, count: 4},
-  {name: 'Al-Falaq', first: 6226, count: 5},
-  {name: 'An-Nas', first: 6231, count: 6}
+  {name: 'Al-Fatihah', number: 1, first: 1, count: 7},
+  {name: 'Al-Ikhlas', number: 112, first: 6222, count: 4},
+  {name: 'Al-Falaq', number: 113, first: 6226, count: 5},
+  {name: 'An-Nas', number: 114, first: 6231, count: 6}
 ];
 const $ = id => document.getElementById(id);
 let surah = catalog[1], ayah = 1, mode = 'Practice', page = 'now', chosenMode = 'Practice';
@@ -19,7 +19,7 @@ function position() {
 
 async function load(id) {
   if (!cache.has(id)) {
-    cache.set(id, fetch(`Audio/${id}.mp3`).then(response => {
+    cache.set(id, fetch(`../Audio/${id}.mp3`).then(response => {
       if (!response.ok) throw Error('Audio unavailable');
       return response.arrayBuffer();
     }).then(data => ctx.decodeAudioData(data)).catch(error => {
@@ -194,6 +194,7 @@ function renderRows() {
 }
 
 function render() {
+  $('cover').src = `Cover-${surah.number}.jpg`;
   $('title').textContent = `${surah.name} \u00b7 Ayah ${ayah}`;
   $('album').textContent = mode;
   $('play').innerHTML = icon(playing ? 'pause' : 'play');

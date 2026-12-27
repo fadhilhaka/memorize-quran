@@ -108,8 +108,8 @@ export class App {
   }
   caption() {
     const a = this.sel.ayah, name = this.info().name;
-    if (!this.ready) return ['Read ' + name, 'To hear it, use the iPhone app.'];
-    if (!this.started) return this.mode === 'practice' ? ['Practice from ayah ' + a, 'Hear it, recite it, hear it again.'] : ['Listen from ayah ' + a, 'Each ayah once, without a pause.'];
+    if (!this.ready) return [this.started ? 'Ayah ' + a + ' of ' + this.info().count : 'Read ' + name, 'To hear it, use the iPhone app.'];
+    if (!this.playing && !this.at) return this.mode === 'practice' ? ['Practice from ayah ' + a, 'Hear it, recite it, hear it again.'] : ['Listen from ayah ' + a, 'Each ayah once, without a pause.'];
     if (!this.playing) return ['Paused', 'Ayah ' + a + ' of ' + this.info().count];
     return { listen: ['Listen', this.mode === 'practice' ? 'Your turn comes next.' : 'Ayah ' + a + ' of ' + this.info().count], recall: ['Your turn', 'Recite it from memory. Hold to peek.'], repeat: ['Listen again', 'Check yourself word by word.'] }[this.phase];
   }
@@ -303,7 +303,7 @@ export class App {
     }
     if (f.h) return f.h.act();
     const t = this.stage.touch(f.x, f.y); if (!t || this.sheet) return;
-    if (this.stage.open.to === 0) { if (t.surah !== this.sel.surah) { this.stop(); this.sel = { surah: t.surah, ayah: t.ayah }; } else this.select(t.ayah); }
+    if (this.stage.open.to === 0) { if (t.surah !== this.sel.surah) { this.stop(); this.sel = { surah: t.surah, ayah: t.ayah }; } else if (t.ayah === this.sel.ayah) this.started = true; else this.select(t.ayah); } // a second tap opens the ayah to read it
     else if (t.ayah !== this.sel.ayah) this.select(t.ayah);
     else if (this.phase !== 'recall' || !this.started) { const w = this.stage.words; let i = t.word; while (i > 0 && !w[i].t) i--; this.media.pause(); this.play(w[i].t ? w[i].t[0] / 1000 : 0); }
   }

@@ -40,6 +40,7 @@ final class Conductor: NSObject, ObservableObject {
         player.$isPlaying.removeDuplicates().sink { $0 ? ScreenLock.hold(.reading) : ScreenLock.release(.reading) }.store(in: &tokens)
         // The surah of the last visit is there with the first frame.
         if let text = SurahText(player.selection.surah) { stage.add(text) }
+        stage.advance(0, to: moment)
         wake()
     }
 

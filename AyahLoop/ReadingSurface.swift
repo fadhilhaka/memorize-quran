@@ -87,7 +87,9 @@ private final class TouchView: UIScrollView, UIScrollViewDelegate, UIGestureReco
         if stage.isOpen, isOwn {
             // On your turn the words are hidden, so a touch doesn't start the reciter.
             if stage.moment.phase != .recall || !player.isPlaying { say(place.word) }
-        } else if !isOwn {
+        } else if isOwn {
+            player.open()
+        } else {
             choose(place.surah, place.ayah)
         }
     }
@@ -153,7 +155,7 @@ private final class TouchView: UIScrollView, UIScrollViewDelegate, UIGestureReco
                 element.accessibilityTraits = item.isCurrent ? [.button, .selected] : .button
                 element.accessibilityFrame = UIAccessibility.convertToScreenCoordinates(item.frame, in: superview ?? self)
                 element.act = { [weak self] in
-                    if let word = item.word { self?.say(word) } else { self?.choose(item.surah, item.ayah) }
+                    if let word = item.word { self?.say(word) } else if item.isCurrent { self?.player.open() } else { self?.choose(item.surah, item.ayah) }
                 }
                 return element
             }
