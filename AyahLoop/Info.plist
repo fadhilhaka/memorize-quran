@@ -10,7 +10,8 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
-  <key>UIAppFonts</key><array><string>AmiriQuran-Regular.ttf</string></array>
+  <key>UIAppFonts</key><array><string>AmiriQuran-Regular.ttf</string><string>AyahLoopSerif-Semibold.ttf</string><string>AyahLoopSerif-Italic.ttf</string><string>AyahLoopKufi-Medium.ttf</string></array>
+  <key>CADisableMinimumFrameDurationOnPhone</key><true/>
   <key>UILaunchScreen</key><dict/>
   <key>UIBackgroundModes</key><array><string>audio</string></array>
   <key>UIApplicationSceneManifest</key><dict>

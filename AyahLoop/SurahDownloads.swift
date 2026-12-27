@@ -46,7 +46,7 @@ final class SurahDownloads: ObservableObject {
             work = nil
             if let surah { queue.removeAll { $0 == surah } } else { queue = [] }
             progress = 0
-            if !queue.isEmpty { work = Task { await run() } } else { UIApplication.shared.isIdleTimerDisabled = false }
+            if !queue.isEmpty { work = Task { await run() } } else { ScreenLock.release(.download) }
             return
         }
         queue.removeAll { $0 == surah }
@@ -59,7 +59,7 @@ final class SurahDownloads: ObservableObject {
 
     private func run() async {
         // The phone would otherwise lock and pause the download.
-        UIApplication.shared.isIdleTimerDisabled = true
+        ScreenLock.hold(.download)
         while let surah = queue.first {
             do {
                 try await load(surah)
@@ -80,7 +80,7 @@ final class SurahDownloads: ObservableObject {
             }
             progress = 0
         }
-        UIApplication.shared.isIdleTimerDisabled = false
+        ScreenLock.release(.download)
         work = nil
     }
 

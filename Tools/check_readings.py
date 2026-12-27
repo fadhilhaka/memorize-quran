@@ -177,6 +177,9 @@ def main():
         page = json.loads((ROOT / f"AyahLoop/Readings/{surah:03}.json").read_text("utf-8"))
         expect(page["tanzilNotice"] == notice, f"{name}: Tanzil's notice is missing")
         expect(page["surah"] == surah and len(page["verses"]) == count, f"{name}: wrong number of ayahs")
+        shown = [page["basmalah"]] if "basmalah" in page else []
+        expect(" ".join(shown + [w["text"] for w in page["verses"][0]]) == text[surah, 1], f"{name}: its opening differs from Tanzil")
+        counts["surahs with their basmalah"] += len(shown)
         for ayah, words in enumerate(page["verses"], 1):
             key = surah, ayah
             readings[key] = words

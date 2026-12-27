@@ -74,29 +74,36 @@ struct ReadingWord: Decodable {
 /// The text of one surah at a time, so that opening the app does not read the whole Quran.
 final class ReadingBook {
     static let shared = ReadingBook { Bundle.main.url(forResource: $0, withExtension: "json", subdirectory: "Readings") }
-    private struct Page: Decodable { let surah: Int; let verses: [[ReadingWord]] }
+    struct Page: Decodable {
+        let surah: Int
+        /// The line above the first ayah, as Tanzil writes it for this surah. Al-Fatihah has it as its first ayah and At-Tawbah has none.
+        let basmalah: String?
+        let verses: [[ReadingWord]]
+    }
     private let locate: (String) -> URL?
     private let lock = NSLock()
-    private var pages: [(surah: Surah, verses: [[ReadingWord]])] = []
+    private var pages: [(surah: Surah, page: Page)] = []
 
     init(locate: @escaping (String) -> URL?) { self.locate = locate }
 
-    func verses(_ surah: Surah) -> [[ReadingWord]] {
+    func page(_ surah: Surah) -> Page? {
         lock.lock()
         defer { lock.unlock() }
         if let i = pages.firstIndex(where: { $0.surah == surah }) {
             pages.append(pages.remove(at: i)) // the surah on screen stays in memory while others are being downloaded
-            return pages[pages.count - 1].verses
+            return pages[pages.count - 1].page
         }
         let digits = String(surah.rawValue)
         guard let url = locate(String(repeating: "0", count: 3 - digits.count) + digits),
               let data = try? Data(contentsOf: url),
               let page = try? JSONDecoder().decode(Page.self, from: data),
-              page.surah == surah.rawValue, page.verses.count == surah.info.count else { return [] }
-        pages.append((surah, page.verses))
+              page.surah == surah.rawValue, page.verses.count == surah.info.count else { return nil }
+        pages.append((surah, page))
         if pages.count > 3 { pages.removeFirst() }
-        return page.verses
+        return page
     }
+
+    func verses(_ surah: Surah) -> [[ReadingWord]] { page(surah)?.verses ?? [] }
 
     func words(_ surah: Surah, _ ayah: Int) -> [ReadingWord] {
         let verses = self.verses(surah)
@@ -130,9 +137,10 @@ struct ReadingPosition {
         }
     }
 
-    func wordIndex(in words: [ReadingWord]) -> Int? {
-        guard let milliseconds,
-              let i = words.lastIndex(where: { ($0.timing?.lowerBound ?? .max) <= milliseconds }),
+    func wordIndex(in words: [ReadingWord]) -> Int? { milliseconds.flatMap { Self.wordIndex(at: $0, in: words) } }
+
+    static func wordIndex(at milliseconds: Int, in words: [ReadingWord]) -> Int? {
+        guard let i = words.lastIndex(where: { ($0.timing?.lowerBound ?? .max) <= milliseconds }),
               let current = words[i].timing else { return nil }
         if milliseconds < current.upperBound { return i }
         // Close the tiny gaps between two words, but never stretch a word over one that has no timing.

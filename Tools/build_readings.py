@@ -44,7 +44,7 @@ DOWNLOADS = [
 
 SOURCES = {
     "text": "Tanzil Project, Uthmani 1.0.2, http://tanzil.net/ (CC BY 3.0). Verbatim words; the basmalah that Tanzil "
-            "puts before ayah 1 of 112 surahs is not in the recordings and is left out here.",
+            "puts before ayah 1 of 112 surahs is not in the recordings and is kept apart, as \"basmalah\".",
     "tajwid": "Collin Fair, quran-tajweed (CC BY 4.0), https://github.com/cpfair/quran-tajweed/tree/"
               "496f71cd191da00fa2a37ded79dbbddb033bb0ad . Rule spans projected to word-relative UTF-16 ranges.",
     "timing": "Collin Fair, quran-align, Alafasy_128kbps.json (CC BY 4.0), https://github.com/cpfair/quran-align/"
@@ -102,14 +102,19 @@ def load_surahs():
     return [(int(n), name, arabic, int(count)) for n, name, arabic, count in rows]
 
 
+def opening_of(surah, text, basmalah):
+    """The basmalah that stands before the first ayah, exactly as Tanzil writes it there."""
+    if surah in (1, 9):
+        return None  # in Al-Fatihah it is the first ayah, and At-Tawbah has none
+    # Two surahs join the basmalah to the one before, written with a shadda on its first letter.
+    return next(b for b in (basmalah, basmalah[0] + "\u0651" + basmalah[1:]) if text.startswith(b + " "))
+
+
 def recited_words(key, text, basmalah):
     """The words of the recording and where they begin in Tanzil's line."""
     surah, ayah = key
-    skip = 0
-    if ayah == 1 and surah not in (1, 9):
-        # Two surahs join the basmalah to the one before, written with a shadda on its first letter.
-        opening = next(b for b in (basmalah, basmalah[0] + "\u0651" + basmalah[1:]) if text.startswith(b + " "))
-        skip = len(opening) + 1
+    opening = opening_of(surah, text, basmalah) if ayah == 1 else None
+    skip = len(opening) + 1 if opening else 0
     words, at = [], skip
     for word in text[skip:].split(" "):
         words.append((at, word))
@@ -167,6 +172,9 @@ def build():
                 verse.append(entry)
             lines.append("    " + json.dumps(verse, ensure_ascii=False, separators=(",", ":")))
         head = json.dumps({"tanzilNotice": notice, "sources": SOURCES}, ensure_ascii=False, indent=2)[:-2]
+        opening = opening_of(surah, text[surah, 1], basmalah)
+        if opening:
+            head += f',\n  "basmalah": {json.dumps(opening, ensure_ascii=False)}'
         body = f'{head},\n  "surah": {surah},\n  "verses": [\n' + ",\n".join(lines) + "\n  ]\n}\n"
         (folder / f"{surah:03}.json").write_text(body, "utf-8")
         catalog.append(f'        ("{name}", "{arabic}", {first}, {count}, {round(spoken / 1000)}),')

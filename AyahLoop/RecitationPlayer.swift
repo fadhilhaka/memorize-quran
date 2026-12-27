@@ -8,27 +8,31 @@ final class RecitationPlayer: ObservableObject {
     static let shared = RecitationPlayer(output: AVPlayer(), defaults: .standard, systemPlayback: true)
     @Published private(set) var selection: Selection
     @Published private(set) var isPlaying = false
-    @Published private(set) var progress = 0.0
     @Published private(set) var hasStarted = false
     @Published private(set) var problem: String?
     private let output: AVPlayer
     private let defaults: UserDefaults
     private let library: RecordingLibrary
     private let systemPlayback: Bool
-    private var duration = 0.0
+    private(set) var duration = 0.0
     private var generation = 0
     private var shouldResume = false
     private var ownsSession = false
     private var hasNowPlaying = false
     private var itemTokens = Set<AnyCancellable>()
     private var systemTokens = Set<AnyCancellable>()
-    private var clock: Any?
     private lazy var artwork: MPMediaItemArtwork? = {
         guard let image = CoverArt.image else { return nil }
         return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }()
+    /// Read from the audio itself at the moment of asking, so that what is drawn follows the voice exactly.
+    var elapsed: Double {
+        let seconds = duration > 0 ? output.currentTime().seconds : 0
+        return seconds.isFinite ? min(duration, max(0, seconds)) : 0
+    }
+    var progress: Double { duration > 0 ? elapsed / duration : 0 }
     var readingPosition: ReadingPosition {
-        ReadingPosition(mode: selection.mode, elapsed: progress * duration, duration: duration)
+        ReadingPosition(mode: selection.mode, elapsed: elapsed, duration: duration)
     }
 
     init(output: AVPlayer, defaults: UserDefaults, library: RecordingLibrary = .shared, systemPlayback: Bool = false) {
@@ -37,24 +41,14 @@ final class RecitationPlayer: ObservableObject {
         self.library = library
         self.systemPlayback = systemPlayback
         selection = Selection.restore(defaults.data(forKey: "selection"))
-        clock = output.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 25), queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.duration > 0 else { return }
-                let seconds = self.output.currentTime().seconds
-                if seconds.isFinite { self.progress = min(1, max(0, seconds / self.duration)) }
-            }
-        }
         if systemPlayback { connectSystem() }
-    }
-
-    deinit {
-        if let clock { output.removeTimeObserver(clock) }
     }
 
     @discardableResult
     func select(_ choice: Selection, play autoplay: Bool) async -> Bool {
         guard choice.valid else { return false }
         clearItem()
+        if choice.surah != selection.surah, !autoplay { hasStarted = false }
         selection = choice
         defaults.set(try? JSONEncoder().encode(choice), forKey: "selection")
         problem = nil
@@ -98,7 +92,6 @@ final class RecitationPlayer: ObservableObject {
                 let landed = await output.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
                 guard generation == ticket else { return false }
                 guard landed else { fail(); return false }
-                progress = time.seconds / duration
             }
             if systemPlayback && !ownsSession {
                 let session = AVAudioSession.sharedInstance()
@@ -129,6 +122,14 @@ final class RecitationPlayer: ObservableObject {
         publish()
     }
 
+    /// Stops the ayah and goes back to the page.
+    func close() {
+        clearItem()
+        hasStarted = false
+        releaseSession()
+        publish()
+    }
+
     func toggle() async {
         if isPlaying { pause() } else { await play() }
     }
@@ -145,7 +146,6 @@ final class RecitationPlayer: ObservableObject {
         output.pause()
         output.replaceCurrentItem(with: nil)
         duration = 0
-        progress = 0
         isPlaying = false
     }
 

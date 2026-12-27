@@ -7,11 +7,24 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AE4700000000000000000010 /* Conductor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000010 /* Conductor.swift */; };
+		AE4700000000000000000011 /* CoverArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000011 /* CoverArt.swift */; };
+		AE4700000000000000000012 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000012 /* Ink.swift */; };
+		AE4700000000000000000013 /* Ornament.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000013 /* Ornament.swift */; };
+		AE4700000000000000000014 /* PageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000014 /* PageLayout.swift */; };
+		AE4700000000000000000015 /* ReadingOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000015 /* ReadingOptions.swift */; };
+		AE4700000000000000000016 /* ReadingSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000016 /* ReadingSurface.swift */; };
+		AE4700000000000000000017 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000017 /* Stage.swift */; };
+		AE4700000000000000000018 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000018 /* Theme.swift */; };
+		AE4700000000000000000019 /* AyahLoopSerif-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000019 /* AyahLoopSerif-Semibold.ttf */; };
+		AE470000000000000000001A /* AyahLoopSerif-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000001A /* AyahLoopSerif-Italic.ttf */; };
+		AE470000000000000000001B /* AyahLoopKufi-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000001B /* AyahLoopKufi-Medium.ttf */; };
+		AE470000000000000000001C /* SourceSerif-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000001C /* SourceSerif-OFL.txt */; };
+		AE470000000000000000001D /* ReemKufi-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE480000000000000000001D /* ReemKufi-OFL.txt */; };
 		AE4700000000000000000001 /* Readings in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000001 /* Readings */; };
 		AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000002 /* AmiriQuran-Regular.ttf */; };
 		AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000003 /* AmiriQuran-OFL.txt */; };
 		AE4700000000000000000004 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000004 /* Reading.swift */; };
-		AE4700000000000000000005 /* AyahReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000005 /* AyahReader.swift */; };
 		AE4700000000000000000006 /* Surah.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000006 /* Surah.swift */; };
 		AE4700000000000000000007 /* SurahCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000007 /* SurahCatalog.swift */; };
 		AE4700000000000000000008 /* RecordingLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4800000000000000000008 /* RecordingLibrary.swift */; };
@@ -63,11 +76,24 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AE4800000000000000000010 /* Conductor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conductor.swift; sourceTree = "<group>"; };
+		AE4800000000000000000011 /* CoverArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverArt.swift; sourceTree = "<group>"; };
+		AE4800000000000000000012 /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ink.swift; sourceTree = "<group>"; };
+		AE4800000000000000000013 /* Ornament.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ornament.swift; sourceTree = "<group>"; };
+		AE4800000000000000000014 /* PageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageLayout.swift; sourceTree = "<group>"; };
+		AE4800000000000000000015 /* ReadingOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingOptions.swift; sourceTree = "<group>"; };
+		AE4800000000000000000016 /* ReadingSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingSurface.swift; sourceTree = "<group>"; };
+		AE4800000000000000000017 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stage.swift; sourceTree = "<group>"; };
+		AE4800000000000000000018 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		AE4800000000000000000019 /* AyahLoopSerif-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AyahLoopSerif-Semibold.ttf"; sourceTree = "<group>"; };
+		AE480000000000000000001A /* AyahLoopSerif-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AyahLoopSerif-Italic.ttf"; sourceTree = "<group>"; };
+		AE480000000000000000001B /* AyahLoopKufi-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AyahLoopKufi-Medium.ttf"; sourceTree = "<group>"; };
+		AE480000000000000000001C /* SourceSerif-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SourceSerif-OFL.txt"; sourceTree = "<group>"; };
+		AE480000000000000000001D /* ReemKufi-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ReemKufi-OFL.txt"; sourceTree = "<group>"; };
 		AE4800000000000000000001 /* Readings */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Readings; sourceTree = "<group>"; };
 		AE4800000000000000000002 /* AmiriQuran-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AmiriQuran-Regular.ttf"; sourceTree = "<group>"; };
 		AE4800000000000000000003 /* AmiriQuran-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "AmiriQuran-OFL.txt"; sourceTree = "<group>"; };
 		AE4800000000000000000004 /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
-		AE4800000000000000000005 /* AyahReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AyahReader.swift; sourceTree = "<group>"; };
 		AE4800000000000000000006 /* Surah.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surah.swift; sourceTree = "<group>"; };
 		AE4800000000000000000007 /* SurahCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurahCatalog.swift; sourceTree = "<group>"; };
 		AE4800000000000000000008 /* RecordingLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingLibrary.swift; sourceTree = "<group>"; };
@@ -169,13 +195,26 @@
 				AE4800000000000000000002 /* AmiriQuran-Regular.ttf */,
 				AE4800000000000000000003 /* AmiriQuran-OFL.txt */,
 				AE4800000000000000000004 /* Reading.swift */,
-				AE4800000000000000000005 /* AyahReader.swift */,
 				AE4800000000000000000006 /* Surah.swift */,
 				AE4800000000000000000007 /* SurahCatalog.swift */,
 				AE4800000000000000000008 /* RecordingLibrary.swift */,
 				AE4800000000000000000009 /* SurahDownloads.swift */,
 				AE480000000000000000000A /* SurahPicker.swift */,
 				AE480000000000000000000B /* CarList.swift */,
+				AE4800000000000000000010 /* Conductor.swift */,
+				AE4800000000000000000011 /* CoverArt.swift */,
+				AE4800000000000000000012 /* Ink.swift */,
+				AE4800000000000000000013 /* Ornament.swift */,
+				AE4800000000000000000014 /* PageLayout.swift */,
+				AE4800000000000000000015 /* ReadingOptions.swift */,
+				AE4800000000000000000016 /* ReadingSurface.swift */,
+				AE4800000000000000000017 /* Stage.swift */,
+				AE4800000000000000000018 /* Theme.swift */,
+				AE4800000000000000000019 /* AyahLoopSerif-Semibold.ttf */,
+				AE480000000000000000001A /* AyahLoopSerif-Italic.ttf */,
+				AE480000000000000000001B /* AyahLoopKufi-Medium.ttf */,
+				AE480000000000000000001C /* SourceSerif-OFL.txt */,
+				AE480000000000000000001D /* ReemKufi-OFL.txt */,
 				902A650ACF8CCCF85315A9D3 /* AppDelegate.swift */,
 				71D1EBBA22B308179CCB67E5 /* Assets.xcassets */,
 				23BCFD23A17AD0CD9527200C /* AyahLoop.entitlements */,
@@ -275,6 +314,11 @@
 				AE4700000000000000000001 /* Readings in Resources */,
 				AE4700000000000000000002 /* AmiriQuran-Regular.ttf in Resources */,
 				AE4700000000000000000003 /* AmiriQuran-OFL.txt in Resources */,
+				AE4700000000000000000019 /* AyahLoopSerif-Semibold.ttf in Resources */,
+				AE470000000000000000001A /* AyahLoopSerif-Italic.ttf in Resources */,
+				AE470000000000000000001B /* AyahLoopKufi-Medium.ttf in Resources */,
+				AE470000000000000000001C /* SourceSerif-OFL.txt in Resources */,
+				AE470000000000000000001D /* ReemKufi-OFL.txt in Resources */,
 				C542884335A9EA44E63DE937 /* 1.mp3 in Resources */,
 				8CBFC37B889682805DBF4271 /* 2.mp3 in Resources */,
 				77A4100C54B061FF3FC52441 /* 3.mp3 in Resources */,
@@ -320,13 +364,21 @@
 			buildActionMask = 2147483647;
 			files = (
 				AE4700000000000000000004 /* Reading.swift in Sources */,
-				AE4700000000000000000005 /* AyahReader.swift in Sources */,
 				AE4700000000000000000006 /* Surah.swift in Sources */,
 				AE4700000000000000000007 /* SurahCatalog.swift in Sources */,
 				AE4700000000000000000008 /* RecordingLibrary.swift in Sources */,
 				AE4700000000000000000009 /* SurahDownloads.swift in Sources */,
 				AE470000000000000000000A /* SurahPicker.swift in Sources */,
 				AE470000000000000000000B /* CarList.swift in Sources */,
+				AE4700000000000000000010 /* Conductor.swift in Sources */,
+				AE4700000000000000000011 /* CoverArt.swift in Sources */,
+				AE4700000000000000000012 /* Ink.swift in Sources */,
+				AE4700000000000000000013 /* Ornament.swift in Sources */,
+				AE4700000000000000000014 /* PageLayout.swift in Sources */,
+				AE4700000000000000000015 /* ReadingOptions.swift in Sources */,
+				AE4700000000000000000016 /* ReadingSurface.swift in Sources */,
+				AE4700000000000000000017 /* Stage.swift in Sources */,
+				AE4700000000000000000018 /* Theme.swift in Sources */,
 				F7909648D9B50E39E7F61EAF /* AppDelegate.swift in Sources */,
 				8FC602436F5B48D1647B0B79 /* CarPlaySceneDelegate.swift in Sources */,
 				1DCC72B812DB3F53299D5763 /* PlayerView.swift in Sources */,
