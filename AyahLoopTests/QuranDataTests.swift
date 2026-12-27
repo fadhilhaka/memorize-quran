@@ -211,32 +211,35 @@ final class QuranDataTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubRecordings.self]
-        StubRecordings.reset(refusing: [6224])
+        // Al-Falaq's last ayah is asked for once one of the first four is saved, so there is always something to keep.
+        StubRecordings.reset(refusing: [6230])
         let downloads = SurahDownloads(library: library, book: book, configuration: configuration)
-        XCTAssertEqual(downloads.state(.ikhlas), .absent)
-        downloads.download([.ikhlas, .falaq])
+        XCTAssertEqual(downloads.state(.falaq), .absent)
+        downloads.download([.falaq, .ikhlas])
         try await wait { downloads.queue.isEmpty }
-        guard case .failed = downloads.state(.ikhlas) else { return XCTFail("The missing ayah went unnoticed") }
-        XCTAssertFalse(downloads.ready.contains(.ikhlas))
-        XCTAssertNil(library.file(6224))
-        XCTAssertEqual(downloads.state(.falaq), .ready, "One surah's missing ayah held up the next surah")
+        guard case .failed = downloads.state(.falaq) else { return XCTFail("The missing ayah went unnoticed") }
+        XCTAssertFalse(downloads.ready.contains(.falaq))
+        XCTAssertNil(library.file(6230))
+        XCTAssertEqual(downloads.state(.ikhlas), .ready, "One surah's missing ayah held up the next surah")
 
-        let kept = StubRecordings.reset(refusing: [])
-        downloads.download([.ikhlas])
+        let kept = Set((6226...6230).filter { library.file($0) != nil })
+        XCTAssertFalse(kept.isEmpty, "Ayahs that had arrived were thrown away")
+        StubRecordings.reset(refusing: [])
+        downloads.download([.falaq])
         try await wait { downloads.queue.isEmpty }
-        XCTAssertEqual(downloads.state(.ikhlas), .ready)
-        XCTAssertTrue(library.isComplete(.ikhlas))
+        XCTAssertEqual(downloads.state(.falaq), .ready)
+        XCTAssertTrue(library.isComplete(.falaq))
         XCTAssertTrue(StubRecordings.served.isDisjoint(with: kept), "Ayahs that had arrived were downloaded again")
 
-        downloads.remove(.ikhlas)
-        XCTAssertEqual(downloads.state(.ikhlas), .absent)
-        downloads.download([.ikhlas])
-        downloads.cancel(.ikhlas)
-        XCTAssertEqual(downloads.state(.ikhlas), .absent)
+        downloads.remove(.falaq)
+        XCTAssertEqual(downloads.state(.falaq), .absent)
+        downloads.download([.falaq])
+        downloads.cancel(.falaq)
+        XCTAssertEqual(downloads.state(.falaq), .absent)
         downloads.download([.nas])
         try await wait { downloads.queue.isEmpty }
         XCTAssertEqual(downloads.state(.nas), .ready)
-        XCTAssertFalse(downloads.ready.contains(.ikhlas))
+        XCTAssertFalse(downloads.ready.contains(.falaq))
     }
 
     @MainActor
