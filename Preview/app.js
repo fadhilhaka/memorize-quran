@@ -45,7 +45,7 @@ export class App {
   }
   resize(W, H) {
     this.W = W; this.H = H; const s = this.stage;
-    s.top = this.safe.top + 62; s.bottom = this.safe.bottom + 206; s.resize(W, H);
+    s.top = this.safe.top + 60; s.bottom = this.safe.bottom + 206; s.resize(W, H);
   }
   get T() { return K.themes[this.theme]; }
   setTheme(name) { this.theme = name; this.stage.setTheme(name); }
@@ -181,14 +181,14 @@ export class App {
   hit(id, cx, cy, w, h, act) { this.hits.push({ id, l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2, act }); if (!this.press.has(id)) this.press.set(id, new Spring(0, 22)); return this.press.get(id).x; }
   header(x) {
     const T = this.T, y = this.safe.top + 26, info = this.info(), W = this.W, m = this.stage.margin;
-    const p = this.hit('surahs', m + 14, y, 52, 48, () => this.show('surahs')); icon(x, 'list', m + 9, y, 23, rgba(T.ink, lerp(.9, .4, p)));
+    const p = this.hit('surahs', m + 14, y, 52, 48, () => this.show('surahs')); icon(x, 'list', m + 12, y, 24, rgba(T.ink, lerp(.9, .4, p)), 2);
     const q = this.hit('reading', W - m - 14, y, 52, 48, () => this.show('reading'));
-    text(x, 'A', W - m - 21, y + 7, 'serifb', 21, rgba(T.ink, lerp(.9, .4, q)), .5); text(x, 'a', W - m - 8, y + 7, 'serifb', 16, rgba(T.ink, lerp(.9, .4, q)), .5);
+    text(x, 'A', W - m - 18, y + 7, 'serifb', 21, rgba(T.ink, lerp(.9, .4, q)), .5); text(x, 'a', W - m - 4.5, y + 7, 'serifb', 16, rgba(T.ink, lerp(.9, .4, q)), .5);
     const w = this.hit('title', W / 2, y, 200, 48, () => this.show('ayahs')), seen = this.stage.visible, t = smooth(this.name.t.x);
-    if (t < 1 && this.name.old) text(x, this.name.old, W / 2, y + 1, 'serifb', 18, rgba(T.ink, clamp(1 - t * 2)), .5);
-    text(x, this.name.now, W / 2, y + 1, 'serifb', 18, rgba(T.ink, lerp(1, .5, w) * clamp(t * 2 - 1)), .5);
+    if (t < 1 && this.name.old) text(x, this.name.old, W / 2, y - .8, 'serifb', 18, rgba(T.ink, clamp(1 - t * 2)), .5);
+    text(x, this.name.now, W / 2, y - .8, 'serifb', 18, rgba(T.ink, lerp(1, .5, w) * clamp(t * 2 - 1)), .5);
     // Where you are in the surah: a bead for each ayah, or one bead on a thread when there are many
-    const n = this.info(seen).count, m2 = this.moment.parts, part = this.started ? (this.mode === 'practice' ? m2.reduce((a, b) => a + b) / 3 : m2[0]) : 0, here = seen === this.sel.surah ? this.sel.ayah - 1 : -1, by = y + 16;
+    const n = this.info(seen).count, m2 = this.moment.parts, part = this.started ? (this.mode === 'practice' ? m2.reduce((a, b) => a + b) / 3 : m2[0]) : 0, here = seen === this.sel.surah ? this.sel.ayah - 1 : -1, by = y + 15.5;
     const bead = (cx, r, color) => { x.beginPath(); x.arc(cx, by, r, 0, TAU); x.fillStyle = color; x.fill(); };
     if (n <= 20) {
       const gap = Math.min(11, 150 / n), l = W / 2 - (n - 1) * gap / 2;
@@ -222,10 +222,10 @@ export class App {
       if (i < .99) { x.save(); x.translate(cx, cy); x.scale(lerp(1, .6, i), lerp(1, .6, i)); icon(x, 'play', 1.2, .4, 25, rgba(T.onButton, clamp(1 - i * 2))); x.restore(); }
       if (i > .01) { x.save(); x.translate(cx, cy); x.scale(lerp(.6, 1, i), lerp(.6, 1, i)); icon(x, 'pause', 0, 0, 25, rgba(T.onButton, clamp(i * 2 - 1))); x.restore(); }
     } else { x.beginPath(); x.arc(cx, cy, 30, 0, TAU); x.fillStyle = T.faint; x.fill(); icon(x, 'play', cx + 1.2, cy + .4, 25, T.paper); }
-    const side = (id, name, dx, size, on, act) => { const p = this.hit(id, cx + dx, cy, 52, 56, on ? act : () => {}); icon(x, name, cx + dx, cy, size * lerp(1, .88, p), rgba(T.ink, on ? .92 : .25)); };
-    side('prev', 'prev', -80, 27, this.sel.ayah > 1, () => this.move(-1)); side('next', 'next', 80, 27, this.sel.ayah < this.info().count || this.done && this.sel.surah < 114, () => this.move(1));
-    side('replay', 'replay', -142, 23, this.ready && this.started, () => { this.round = 1; this.play(0); });
-    const open = this.stage.open.to === 1; side(open ? 'page' : 'grid', open ? 'page' : 'grid', 142, 23, true, () => open ? this.toPage() : this.show('ayahs'));
+    const side = (id, name, dx, size, on, act) => { const p = this.hit(id, cx + dx, cy, 52, 56, on ? act : () => {}); icon(x, name, cx + dx, cy, size * lerp(1, .88, p), rgba(T.ink, on ? .92 : .25), 1.9); };
+    side('prev', 'prev', -80, 29, this.sel.ayah > 1, () => this.move(-1)); side('next', 'next', 80, 29, this.sel.ayah < this.info().count || this.done && this.sel.surah < 114, () => this.move(1));
+    side('replay', 'replay', -142, 25, this.ready && this.started, () => { this.round = 1; this.play(0); });
+    const open = this.stage.open.to === 1; side(open ? 'page' : 'grid', open ? 'page' : 'grid', 142, open ? 24 : 26, true, () => open ? this.toPage() : this.show('ayahs'));
     // Practice or Listen
     const w = 196, h = 34, l = cx - w / 2, top = base - 34;
     K.roundRect(x, l, top, w, h, h / 2); x.fillStyle = T.dark ? T.paper2 : rgba('#8A6D3B', .13); x.fill();
