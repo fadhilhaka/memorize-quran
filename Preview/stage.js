@@ -188,7 +188,7 @@ export class Stage {
   /// A neighbour is shown whole or not at all. So is every line of an ayah too long for the screen.
   part(f, b, a, line) {
     const own = a === this.now.ayah - 1 && !this.index.hold, long = b.height > this.H - this.top - this.bottom - 40; if (!long) line = 0;
-    const y = f.y + b.above + line * b.step, over = !own ? this.over(f.y + 4, f.y + f.h - 4) : !long || line === this.lastLine && this.now.playing ? 0 : this.over(y - b.above * .96, y + b.hintY + 2);
+    const y = f.y + b.above + line * b.step, over = !own ? this.over(f.y + 4, f.y + f.h - 4) : !long || line === this.lastLine && this.now.playing ? 0 : this.over(y - b.above * .96, y + b.hintY + 10);
     const shown = this.seen('ayah ' + a + ':' + line, over);
     return a > this.now.ayah - 1 ? shown * (1 - this.veil.x) : shown; // what comes next would help you on your turn
   }
@@ -202,7 +202,8 @@ export class Stage {
 
   draw(x) {
     const { T, W, col } = this, z = this.open.x, mid = W / 2, right = mid + col / 2, active = this.now.ayah - 1; this.frame = (this.frame || 0) + 1;
-    const sections = this.sections(), pageTop = this.top - 10 - this.scroll, leaving = clamp(1 - z * 3.6), arriving = clamp(z * 3 - 1.9);
+    const sections = this.sections(), rises = z > .001 && sections.some(s => s.n === this.surah && !this.lifts(s));
+    const pageTop = this.top - 10 - this.scroll, leaving = clamp(1 - z * (rises ? 2.5 : 3.6)), arriving = clamp(z * 3 - 1.9);
     if (leaving > 0) for (const s of sections) { // the heading, never alone at the foot of the page
       const y = pageTop + s.y, Z = this.zoom, S = s.p.size, foot = pageTop + s.start + PITCH * S + .72 * S; if (y > this.H + 60 || y + 160 < 0) continue;
       const head = this.seen('head ' + s.n, this.over(y + 6, foot)) * leaving; if (head > .003) { x.save(); x.globalAlpha = head; this.panel(x, mid - col / 2, y, s.n); x.restore(); }
@@ -225,7 +226,7 @@ export class Stage {
       if (focus && own) for (const [a, f] of focus) {
         const b = this.block(a), from = a === active && !lift ? this.lastLine : 0;
         // Lines that are not lifted off the page rise into their places one after the other.
-        const come = line => a !== active || lift ? arriving : smooth(clamp((z - .36 - .05 * clamp(line - from + 1, 0, 4)) / .34)), low = line => a !== active || lift ? 0 : 12 * (1 - come(line));
+        const come = line => a !== active || lift ? arriving : smooth(clamp((z - .3 - .05 * clamp(line - from + 1, 0, 4)) / .34)), low = line => a !== active || lift ? 0 : 12 * (1 - come(line));
         b.words.forEach((g, i) => { if (a === active && onPage.has(i)) return; const c = come(g.line); if (c <= .003) return; const P = this.place(b, g, f); this.word(x, s.s.verses[a][i], mid - P.c, f.y + P.y + low(g.line), P.size, a, i, f.a, 1, this.part(f, b, a, g.line) * c, b, 1); });
         if (a === active && lift && rows[s.p.marks[a].line] !== undefined) continue;
         const last = b.lines - 1; this.mark(x, a, mid - lerp(b.mark.rc, b.mark.c, f.a), f.y + lerp(b.mark.ry, b.mark.y, f.a) + low(last), lerp(b.mark.rd, b.mark.d, f.a), this.part(f, b, a, last) * lerp(.55, 1, f.a) * come(last));
@@ -275,7 +276,7 @@ export class Stage {
     if (hidden > .003) this.guide(x, cx, y, w * k, size, edge * hidden, i);
     const near = smooth(on * 4 - 3) * (1 - veil) * edge; // the hint comes once the word has arrived
     if (this.hints && word.l && near > .003) K.text(x, word.l, cx, y + b.hintY * lerp(.8, 1, act), 'ital', hintSize(this.zoom), this.ink(T.soft, near * lerp(1, lerp(.78, 1, said), wait)), .5);
-    if (own && this.stuck.has(i) && hidden < 1) { x.beginPath(); x.arc(cx, y + b.below + 2.4, 2.3, 0, 7); x.fillStyle = rgba(T.gold, edge * on * (1 - hidden)); x.fill(); }
+    if (own && this.stuck.has(i) && hidden < 1) { x.beginPath(); x.arc(cx, y + b.below + 4.7, 2.3, 0, 7); x.fillStyle = rgba(T.gold, edge * on * (1 - hidden)); x.fill(); }
   }
   /// Where a hidden word stands: a ruled line that fills at the reciter's pace.
   guide(x, cx, y, w, size, a, i) {
@@ -295,7 +296,7 @@ export class Stage {
     const T = this.T, S = s.p.size, lines = new Map(); if (a <= .003) return;
     for (const w of s.p.words) if (ayah === null || w.a === ayah) { const l = lines.get(w.line) || { line: w.line, r: w.r, l: 0, y: w.y }; l.l = Math.max(l.l, w.r + w.w); l.r = Math.min(l.r, w.r); lines.set(w.line, l); }
     for (const m of s.p.marks) if (ayah === null || m.a === ayah) lines.get(m.line).l = Math.max(lines.get(m.line).l, m.r + m.d / 2);
-    for (const l of lines.values()) if (l.l > this.col - S * .3) l.l = this.col; // a line that ends with an ayah mark reaches the edge as well
+    for (const l of lines.values()) if (l.l > this.col - S * .6) l.l = this.col; // a line that ends with an ayah mark reaches the edge as well
     const rows = [...lines.values()].filter(l => seen[l.line] !== undefined).map(l => ({ a: seen[l.line], l: right - l.l - 3.5, r: right - l.r + 3.5, t: base + l.y - S * 1.26, b: base + l.y + S * .78 })); if (!rows.length) return;
     const top = rows[0].t, bottom = rows.at(-1).b, at = y => clamp((y - top) / (bottom - top)), full = (T.dark ? .5 : .24) * a, G = x.createLinearGradient(0, top, 0, bottom);
     for (const q of rows) for (const y of [q.t, q.b]) G.addColorStop(at(y), rgba(T.dark ? '#2B4C88' : T.leaf, full * q.a));
@@ -305,8 +306,13 @@ export class Stage {
     const T = this.T;
     for (const t of this.threads) {
       const f = focus.get(t.ayah); if (!f) continue;
-      const b = this.block(t.ayah), y = f.y + b.above + t.line * b.step + b.below + 1, e = this.part(f, b, t.ayah, t.line);
+      const b = this.block(t.ayah), y = f.y + b.above + t.line * b.step + b.below + 3.4, e = this.part(f, b, t.ayah, t.line);
       K.roundRect(x, this.W / 2 - t.c - t.w / 2, y, t.w, 2.6, 1.3); x.fillStyle = rgba(T.dark ? T.leaf : '#C08A2A', t.a * a * clamp(f.a * 5 - 4) * e); x.fill();
+    }
+    const f = focus.get(this.now.ayah - 1); if (f) { // a sign that an ayah too long for the screen goes on below
+      const b = this.block(this.now.ayah - 1), end = f.y + b.above + (b.lines - 1) * b.step + b.hintY + 10, foot = this.H - this.bottom;
+      const more = b.height > foot - this.top - 40 && !this.now.playing && end > foot + 4, s = this.seen('more', more ? 0 : 1) * a, y = foot + 9, mid = this.W / 2;
+      if (s > .003) { x.beginPath(); x.moveTo(mid - 6.5, y - 2.4); x.lineTo(mid, y + 2.4); x.lineTo(mid + 6.5, y - 2.4); x.lineCap = x.lineJoin = 'round'; x.lineWidth = 1.8; x.strokeStyle = rgba(T.dark ? T.leaf : '#C08A2A', s); x.stroke(); }
     }
     if (this.before !== null && this.text.basmala) { const Z = this.zoom, y = this.before - 34 * Z; this.basmala(x, y, this.text, 24 * Z, this.seen('opening', this.over(y - 29 * Z, y + 14 * Z)) * a * REST); }
   }

@@ -130,7 +130,7 @@ struct DownloadButton: View {
     var body: some View {
         switch downloads.state(surah) {
         case .ready:
-            EmptyView()
+            Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).frame(width: 44, height: 44).accessibilityLabel("On this iPhone")
         case .absent, .failed:
             Button { downloads.download([surah]) } label: {
                 Image(systemName: "arrow.down.circle").font(.title3).frame(width: 44, height: 44).contentShape(Rectangle())

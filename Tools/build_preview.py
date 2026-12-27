@@ -24,6 +24,7 @@ import unicodedata
 
 import uharfbuzz as hb
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen, replayRecording
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
@@ -82,6 +83,27 @@ class Shaper:
             self.used[glyph] = pen.getCommands(), bounds.bounds and [v * self.scale for v in bounds.bounds]
         return self.used[glyph]
 
+    def halves(self, glyph):
+        """The font draws a small alif and the stroke under it as one glyph. Only the alif takes a color, so they are told apart
+        here: numbers for the stroke and for the alif, or nothing when the glyph is only one of them."""
+        if (200000 + glyph) not in self.used:
+            pen, parts, part = DecomposingRecordingPen(self.glyphs), ([], []), []
+            self.glyphs[self.names[glyph]].draw(pen)
+            for step in pen.value:
+                part.append(step)
+                if step[0] == "closePath":
+                    bounds = BoundsPen(None)
+                    replayRecording(part, bounds)
+                    parts[bounds.bounds[1] * self.scale > 150].extend(part)
+                    part = []
+            if not all(parts):
+                return None
+            for number, part in zip((100000 + glyph, 200000 + glyph), parts):
+                path = SVGPathPen(None, ntos=lambda v: "%d" % round(v))
+                replayRecording(part, TransformPen(path, (self.scale, 0, 0, -self.scale, 0, 0)))
+                self.used[number] = path.getCommands(), None
+        return 100000 + glyph, 200000 + glyph
+
     def run(self, text, features=None):
         buffer = hb.Buffer()
         buffer.add_str(text)
@@ -102,7 +124,11 @@ class Shaper:
             left, base = (x + place.x_offset) * self.scale, -(y + place.y_offset) * self.scale
             bounds = self.outline(info.codepoint)[1]
             if bounds:
-                glyphs += [info.codepoint, round(left), round(base), places[info.cluster]]
+                two = self.halves(info.codepoint) if places[info.cluster] < 0 else None
+                if two:
+                    glyphs += [two[0], round(left), round(base), -1, two[1], round(left), round(base), places[info.cluster + 1]]
+                else:
+                    glyphs += [info.codepoint, round(left), round(base), places[info.cluster]]
                 own = left + bounds[0], base - bounds[3], left + bounds[2], base - bounds[1]
                 box = own if box is None else (min(box[0], own[0]), min(box[1], own[1]), max(box[2], own[2]), max(box[3], own[3]))
             x += place.x_advance

@@ -100,12 +100,18 @@ final class InkFont {
             all.addPath(outline)
             guard !families.isEmpty else { return }
             // Some rules apply to a vowel sign only, so colors go by the letter each shape belongs to.
-            let family = families[places[index]]
-            if let i = groups.firstIndex(where: { $0.family == family }) { groups[i].path.addPath(outline) }
-            else {
-                let path = CGMutablePath()
-                path.addPath(outline)
-                groups.append((family, path))
+            func add(_ outline: CGPath, _ family: TajwidFamily?) {
+                if let i = groups.firstIndex(where: { $0.family == family }) { groups[i].path.addPath(outline) }
+                else {
+                    let path = CGMutablePath()
+                    path.addPath(outline)
+                    groups.append((family, path))
+                }
+            }
+            guard places[index] < 0, index + 1 < places.count else { return add(outline, families[places[index]]) }
+            // The font draws a small alif and the stroke under it as one glyph. Only the alif takes a color.
+            for piece in outline.componentsSeparated() {
+                add(piece, piece.boundingBoxOfPath.maxY < -position.y * scale - 0.15 ? families[places[index + 1]] : nil)
             }
         }
         return InkWord(all: Path(all), parts: groups.map { ($0.family, Path($0.path)) },

@@ -10,9 +10,9 @@ const ICONS = {
   prev: ['f', 'M5 5.2h2.2v13.6H5zM18.6 5.4c.6-.4 1.4 0 1.4.8v11.6c0 .8-.8 1.2-1.4.8l-8.7-5.8c-.5-.4-.5-1.2 0-1.6z'],
   next: ['f', 'M16.8 5.2H19v13.6h-2.2zM5.4 5.4c-.6-.4-1.4 0-1.4.8v11.6c0 .8.8 1.2 1.4.8l8.7-5.8c.5-.4.5-1.2 0-1.6z'],
   replay: ['s', 'M5 12a7.2 7.2 0 1 0 2.3-5.3M7.6 2.9v4.2h4.2'],
-  grid: ['s', 'M5 5h3.4v3.4H5zM15.6 5H19v3.4h-3.4zM5 15.6h3.4V19H5zM15.6 15.6H19V19h-3.4z'],
+  grid: ['s', 'M5.4 4.2h4a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2h-4a1.2 1.2 0 0 1-1.2-1.2v-4a1.2 1.2 0 0 1 1.2-1.2zM14.6 4.2h4a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2h-4a1.2 1.2 0 0 1-1.2-1.2v-4a1.2 1.2 0 0 1 1.2-1.2zM5.4 13.4h4a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2h-4a1.2 1.2 0 0 1-1.2-1.2v-4a1.2 1.2 0 0 1 1.2-1.2zM14.6 13.4h4a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2h-4a1.2 1.2 0 0 1-1.2-1.2v-4a1.2 1.2 0 0 1 1.2-1.2z'],
   page: ['s', 'M12 6.4C9.9 5 7.1 4.6 3.6 4.9v13.2c3.5-.3 6.3.1 8.4 1.5 2.1-1.4 4.9-1.8 8.4-1.5V4.9C16.9 4.6 14.1 5 12 6.4zM12 6.4v13.2'],
-  list: ['s', 'M4.5 7h15M4.5 12h15M4.5 17h9'],
+  list: ['s', 'M4 7h16M4 12h16M4 17h16'],
   down: ['s', 'M12 4.5v11M7.4 11.2 12 15.8l4.6-4.6M5.5 19.5h13'],
   search: ['s', 'M10.8 4.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4M15.4 15.4l4.2 4.2'],
   close: ['s', 'M7 7l10 10M17 7 7 17'],
@@ -202,9 +202,9 @@ export class App {
     }
   }
   controls(x) {
-    const T = this.T, W = this.W, base = this.H - this.safe.bottom, cx = W / 2, cy = base - 94;
+    const T = this.T, W = this.W, base = this.H - this.safe.bottom, cx = W / 2, cy = base - 88;
     // Caption
-    const t = smooth(this.label.t.x), show = (c, a, dy) => { if (!c || a <= .01) return; text(x, c[0], cx, base - 167 + dy, 'serifb', 20, rgba(T.ink, a), .5); text(x, c[1], cx, base - 148 + dy, 'sans', 12.5, rgba(T.soft, a), .5); };
+    const t = smooth(this.label.t.x), show = (c, a, dy) => { if (!c || a <= .01) return; text(x, c[0], cx, base - 170 + dy, 'serifb', 20, rgba(T.ink, a), .5); text(x, c[1], cx, base - 147.5 + dy, 'sans', 12.5, rgba(T.soft, a), .5); };
     show(this.label.old, clamp(1 - t * 2), -6 * t); show(this.label.now, clamp(t * 2 - 1), 6 * (1 - t));
     // Ring: gold while the reciter reads, blue while it is your turn
     const you = T.dark ? '#8DB4FF' : T.lapis, r = 39.5, k = this.ring.x, parts = this.started ? this.moment.parts : [0, 0, 0];
@@ -227,7 +227,7 @@ export class App {
     side('replay', 'replay', -142, 23, this.ready && this.started, () => { this.round = 1; this.play(0); });
     const open = this.stage.open.to === 1; side(open ? 'page' : 'grid', open ? 'page' : 'grid', 142, 23, true, () => open ? this.toPage() : this.show('ayahs'));
     // Practice or Listen
-    const w = 196, h = 34, l = cx - w / 2, top = base - 41;
+    const w = 196, h = 34, l = cx - w / 2, top = base - 34;
     K.roundRect(x, l, top, w, h, h / 2); x.fillStyle = T.dark ? T.paper2 : rgba('#8A6D3B', .13); x.fill();
     const tx = l + 3 + this.thumb.x * (w / 2 - 3); x.save(); x.shadowColor = 'rgba(40,25,5,.16)'; x.shadowBlur = 5; x.shadowOffsetY = 1; K.roundRect(x, tx, top + 3, w / 2 - 3, h - 6, (h - 6) / 2); x.fillStyle = T.dark ? '#33405A' : T.white; x.fill(); x.restore();
     ['Practice', 'Listen'].forEach((s, i) => { this.hit('mode' + i, l + w * (i + .5) / 2, top + h / 2, w / 2, 46, () => this.setMode(s.toLowerCase())); text(x, s, l + w * (i + .5) / 2, top + 21.7, 'sansm', 13.5, K.mix(T.soft, T.ink, 1 - Math.abs(this.thumb.x - i)), .5); });
@@ -336,7 +336,7 @@ export class App {
     }
     if (!used.length) { t += 18; text(x, 'No rules are marked in this ayah.', m, t, 'sans', 13, T.soft); t += 4; }
     t += 12;
-    for (const part of ['Colors mark selected rules. Word timings are approximate.', 'Recitation: Mishary Rashid Alafasy. Arabic: Tanzil Project, tanzil.net. Timings and tajwid: Collin Fair, CC BY 4.0.']) {
+    for (const part of ['Colors mark selected rules. Word timings are approximate. The pause signs of printed mushafs are not in this edition of the text.', 'Recitation: Mishary Rashid Alafasy. Arabic: Tanzil Project, tanzil.net. Timings and tajwid: Collin Fair, CC BY 4.0.']) {
       t += 6; for (const line of K.wrap(part, 'sans', 12, W - 2 * m)) { t += 16; text(x, line, m, t, 'sans', 12, T.soft); }
     }
     this.sheetHeight = t - y + 40;

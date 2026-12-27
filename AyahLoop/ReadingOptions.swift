@@ -60,7 +60,7 @@ struct ReadingOptions: View {
                     if rules.isEmpty { Text("No rules are marked in this ayah.").font(.footnote).foregroundStyle(theme.soft.color) }
                     ForEach(rules, id: \.self) { rule in row(rule, words) }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Colors mark selected rules. Word timings are approximate.")
+                        Text("Colors mark selected rules. Word timings are approximate. The pause signs of printed mushafs are not in this edition of the text.")
                         Text("Recitation: Mishary Rashid Alafasy. Arabic: [Tanzil Project](https://tanzil.net). Timings and tajwid: Collin Fair, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).")
                     }
                     .font(.caption).foregroundStyle(theme.soft.color).padding(.vertical, 26)

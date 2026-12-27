@@ -338,7 +338,7 @@ final class Stage {
         let isOwn = ayah == moment.ayah - 1 && drag == nil, isLong = block.height > room - 40, line = isLong ? line : 0
         let y = place.y + block.above + CGFloat(line) * block.step, over: CGFloat
         if !isOwn { over = self.over(place.y + 4, place.y + place.height - 4) }
-        else { over = !isLong || line == lastLine && moment.isPlaying ? 0 : self.over(y - block.above * 0.96, y + block.hintBaseline + 2) }
+        else { over = !isLong || line == lastLine && moment.isPlaying ? 0 : self.over(y - block.above * 0.96, y + block.hintBaseline + 10) }
         let shown = lines.seen(.open(ayah, line), over)
         return ayah > moment.ayah - 1 ? shown * (1 - veil.value) : shown // what comes next would help you on your turn
     }
@@ -358,7 +358,8 @@ final class Stage {
 
     func draw(_ context: GraphicsContext) {
         let z = open.value, middle = size.width / 2, right = middle + column / 2, pageTop = top - 10 - scroll, scale = options.scale
-        let sections = sections(), leaving = clamp(1 - z * 3.6), arriving = clamp(z * 3 - 1.9), active = moment.ayah - 1
+        let sections = sections(), rises = z > 0.001 && sections.contains { $0.text.surah == moment.surah && !lifts($0) }
+        let leaving = clamp(1 - z * (rises ? 2.5 : 3.6)), arriving = clamp(z * 3 - 1.9), active = moment.ayah - 1
         lines.begin()
         for section in sections where leaving > 0 { // the heading, never alone at the foot of the page
             let y = pageTop + section.top, s = section.layout.size, foot = pageTop + section.start + (PageLayout.pitch + 0.72) * s
@@ -407,7 +408,7 @@ final class Stage {
             for (ayah, place) in places where ayah != active || !lifted {
                 let block = block(ayah), isRising = ayah == active && !isLifted
                 // Lines that are not lifted off the page rise into their places one after the other.
-                func come(_ line: Int) -> Double { isRising ? eased((z - 0.36 - 0.05 * clamp(Double(line - lastLine + 1), 0, 4)) / 0.34) : arriving }
+                func come(_ line: Int) -> Double { isRising ? eased((z - 0.3 - 0.05 * clamp(Double(line - lastLine + 1), 0, 4)) / 0.34) : arriving }
                 func low(_ line: Int) -> CGFloat { isRising ? 12 * (1 - come(line)) : 0 }
                 for (i, word) in block.words.enumerated() {
                     let come = come(word.line)
@@ -423,10 +424,19 @@ final class Stage {
         guard arriving > 0 else { return }
         for thread in threads {
             guard let place = places[thread.ayah] else { continue }
-            let block = block(thread.ayah), y = place.y + block.above + CGFloat(thread.line) * block.step + block.below + 1
+            let block = block(thread.ayah), y = place.y + block.above + CGFloat(thread.line) * block.step + block.below + 3.4
             let strength = thread.strength * arriving * clamp(place.open * 5 - 4) * part(thread.ayah, block, place, thread.line)
             let line = Path(roundedRect: CGRect(x: middle - thread.center - thread.width / 2, y: y, width: thread.width, height: 2.6), cornerRadius: 1.3)
             context.fill(line, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)))
+        }
+        if let place = places[active] { // a sign that an ayah too long for the screen goes on below
+            let block = block(active), end = place.y + block.above + CGFloat(block.lineCount - 1) * block.step + block.hintBaseline + 10
+            let goesOn = block.height > room - 40 && !moment.isPlaying && end > size.height - bottom + 4
+            let strength = lines.seen(.more, goesOn ? 0 : 1) * arriving, y = size.height - bottom + 9
+            if strength > 0.003 {
+                let sign = Path { $0.addLines([CGPoint(x: middle - 6.5, y: y - 2.4), CGPoint(x: middle, y: y + 2.4), CGPoint(x: middle + 6.5, y: y - 2.4)]) }
+                context.stroke(sign, with: .color((theme.isDark ? theme.leaf : Tone(0xC08A2A)).color.opacity(strength)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            }
         }
         if let first = places[0], let text, !text.basmalah.isEmpty {
             let y = first.y - 30 - 34 * scale
@@ -469,7 +479,7 @@ final class Stage {
                       with: .color(theme.ink(theme.soft, near * mix(1, mix(0.78, 1, said), waiting))))
         }
         if isOwn, stuck.contains(i), hidden < 1 {
-            let dot = CGRect(x: x - 2.3, y: y + block.below + 0.1, width: 4.6, height: 4.6)
+            let dot = CGRect(x: x - 2.3, y: y + block.below + 2.4, width: 4.6, height: 4.6)
             context.fill(Path(ellipseIn: dot), with: .color(theme.gold.color.opacity(edge * on * (1 - hidden))))
         }
     }
@@ -523,13 +533,14 @@ final class Stage {
             if let old = lines[mark.line] { lines[mark.line] = (old.from, max(old.to, mark.center + mark.diameter / 2), old.y) }
         }
         let rows = lines.sorted { $0.key < $1.key }.compactMap { number, line in
-            let to = line.to > column - layout.size * 0.3 ? column : line.to // a line that ends with an ayah mark reaches the edge as well
+            let to = line.to > column - layout.size * 0.6 ? column : line.to // a line that ends with an ayah mark reaches the edge as well
             return seen[number].map { (box: CGRect(x: right - to - 3.5, y: base + line.y - layout.size * 1.26, width: to - line.from + 7, height: layout.size * 2.04), part: $0) }
         }
         guard let first = rows.first?.box.minY, let end = rows.last?.box.maxY else { return }
         let tone = theme.isDark ? Tone(0x2B4C88) : theme.leaf, full = (theme.isDark ? 0.5 : 0.24) * strength
-        let stops = rows.flatMap { row -> [Gradient.Stop] in
-            [row.box.minY, row.box.maxY].map { Gradient.Stop(color: tone.color.opacity(full * row.part), location: clamp(($0 - first) / (end - first))) }
+        var stops: [Gradient.Stop] = []
+        for row in rows {
+            for y in [row.box.minY, row.box.maxY] { stops.append(Gradient.Stop(color: tone.color.opacity(full * row.part), location: clamp((y - first) / (end - first)))) }
         }
         context.fill(Path(passage: rows.map(\.box), radius: 8), with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: 0, y: first), endPoint: CGPoint(x: 0, y: end)))
     }
@@ -570,7 +581,7 @@ final class Stage {
 /// nothing is ever cut by an edge or left standing half faded.
 @MainActor
 private final class Lines {
-    enum Name: Hashable { case page(Surah, Int), heading(Surah), basmalah(Surah), open(Int, Int), opening }
+    enum Name: Hashable { case page(Surah, Int), heading(Surah), basmalah(Surah), open(Int, Int), opening, more }
     private struct Line { var value: Double, isIn: Bool, frame: Int }
     private var lines: [Name: Line] = [:], frame = 0
 
