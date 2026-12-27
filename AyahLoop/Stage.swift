@@ -663,7 +663,13 @@ extension Stage {
 
     private func spokenWords() -> [Spoken] {
         guard let text, let place = places()[moment.ayah - 1] else { return [] }
-        let block = block(moment.ayah - 1), current = currentWord(text.verses[moment.ayah - 1])
+        let block = block(moment.ayah - 1)
+        // Nothing is read out that you are about to recite.
+        if veil.target == 1 {
+            return [Spoken(label: "Your turn", value: "Ayah \(moment.ayah)", hint: "Double tap when you are done", frame: CGRect(x: (size.width - column) / 2, y: place.y, width: column, height: block.height),
+                           surah: moment.surah, ayah: moment.ayah, word: nil, isCurrent: true)]
+        }
+        let current = currentWord(text.verses[moment.ayah - 1])
         return zip(text.verses[moment.ayah - 1], block.words).enumerated().map { i, pair in
             let (word, spot) = pair, y = place.y + spot.baseline
             let rules = TajwidRule.allCases.filter { rule in word.reading.marks.contains { $0.rule == rule } }.map(\.guide.title)

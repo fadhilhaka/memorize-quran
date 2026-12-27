@@ -156,7 +156,8 @@ private final class TouchView: UIScrollView, UIScrollViewDelegate, UIGestureReco
                 element.accessibilityTraits = item.isCurrent ? [.button, .selected] : .button
                 element.accessibilityFrame = UIAccessibility.convertToScreenCoordinates(item.frame, in: superview ?? self)
                 element.act = { [weak self] in
-                    if let word = item.word { self?.say(word) } else if item.isCurrent { self?.player.open() } else { self?.choose(item.surah, item.ayah) }
+                    if self?.stage.isOpen == true, self?.stage.moment.phase == .recall { Task { await self?.player.finishTurn() } }
+                    else if let word = item.word { self?.say(word) } else if item.isCurrent { self?.player.open() } else { self?.choose(item.surah, item.ayah) }
                 }
                 return element
             }

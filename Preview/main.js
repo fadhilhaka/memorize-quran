@@ -64,7 +64,8 @@ async function start() {
     }
     const [title, note] = app.caption(), state = title + '. ' + note, info = app.info(), name = info.name + ', ayah ' + app.sel.ayah + ' of ' + info.count;
     if ($('#state').textContent !== state) $('#state').textContent = state;
-    if ($('#name').textContent !== name) { $('#name').textContent = name; const t = app.surahs.get(app.sel.surah); $('#ayah').textContent = t ? t.verses[app.sel.ayah - 1].map(w => w.s).join(' ') : ''; }
+    const secret = app.started && app.phase === 'recall' && app.stage.hide, key2 = name + secret; // nothing is read out that you are about to recite
+    if (mirror.key !== key2) { mirror.key = key2; $('#name').textContent = name; const t = app.surahs.get(app.sel.surah); $('#ayah').textContent = t && !secret ? t.verses[app.sel.ayah - 1].map(w => w.s).join(' ') : ''; }
     const box = app.sheet === 'surahs' && app.sheetOpen.x > .97 ? app.searchBox : null; query.hidden = !box;
     if (box) Object.assign(query.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
   }
