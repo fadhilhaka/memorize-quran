@@ -80,7 +80,7 @@ final class PageTests: XCTestCase {
     func testColoredPartsMakeUpTheWholeWord() {
         for word in Selection(surah: .fatihah, ayah: 7).words where !word.marks.isEmpty {
             let ink = InkFont.quran.word(word.text, marks: word.marks), plain = InkFont.quran.word(word.text)
-            let parts = ink.parts.reduce(CGRect.null) { $0.union($1.path.boundingRect) }
+            let parts = ink.parts.reduce(CGRect.null) { $0.union($1.path.cgPath.boundingBoxOfPath) }
             XCTAssertEqual(parts.width, ink.box.width, accuracy: 0.001)
             XCTAssertEqual(ink.box, plain.box)
             XCTAssertTrue(ink.parts.contains { $0.family != nil })
