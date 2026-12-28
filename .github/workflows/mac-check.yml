@@ -1,4 +1,4 @@
-# Builds Ayah Loop on a Mac and runs its tests, on the code as it is. Lives only on this checking branch.
+# Tests the main code on the current iPhone system and takes pictures of it there. Lives only on this checking branch.
 name: Mac check
 on:
   push:
@@ -6,21 +6,58 @@ on:
 permissions:
   contents: read
 jobs:
-  exact:
+  versions:
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Versions
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E '^-- iOS|iPhone 1[67] Pro \('
+  exact:
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 2 }
+        with: { ref: 42f9b86768f303f26c23c3b444e498858f7964e3 }
       - name: Exact
-        run: git diff --stat HEAD~1 HEAD; echo "BUILD of $(git rev-parse HEAD~1)"
+        run: |
+          echo "COMMIT $(git rev-parse HEAD)"; git status --short
+          xcodebuild -version; sw_vers -productVersion
+          xcrun simctl list devices available | grep -E '^-- iOS|iPhone'
       - name: Tests
         run: |
-          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[67] Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|passed|failed|Executed|BUILD" | sort -u | head -80
-          exit ${PIPESTATUS[0]}
+          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[678] Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > test.log 2>&1; R=$?
+          grep -E "error:|warning:|passed|failed|Executed|BUILD" test.log | sort -u | head -120
+          xcrun simctl list devices booted
+          exit $R
       - name: Release build
         run: |
-          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD" | sort -u
+          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|BUILD" | sort -u
           exit ${PIPESTATUS[0]}
+  look:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[678] Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "DEVICE=$DEVICE" >> $GITHUB_ENV
+          xcrun simctl boot $DEVICE; xcrun simctl list devices booted
+          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1; R=$?
+          grep -E 'error:|warning:|BUILD' build.log | sort -u | head -80
+          exit $R
+      - name: Pictures
+        run: |
+          mkdir -p out
+          APP=build/Build/Products/Debug-iphonesimulator/AyahLoop.app
+          xcrun simctl bootstatus $DEVICE -b > /dev/null
+          xcrun simctl install $DEVICE $APP
+          bash .github/pictures.sh
+      - name: Hand over
+        if: always()
+        run: |
+          for f in out/*; do echo "@@FILE $(basename $f)"; base64 -b 4000 -i "$f"; echo "@@END"; done

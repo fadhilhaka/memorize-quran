@@ -9,7 +9,7 @@ struct PlayerView: View {
     @ObservedObject var player: RecitationPlayer
     @ObservedObject var downloads: SurahDownloads
     @StateObject private var conductor: Conductor
-    @State private var sheet: Sheet?
+    @State private var sheet: Sheet? = Sheet(rawValue: UserDefaults.standard.string(forKey: "sheet") ?? "")
     @State private var bars = CGSize(width: 54, height: 192)
     @AppStorage("showTajwid") private var showsTajwid = true
     @AppStorage("showHints") private var showsHints = true
