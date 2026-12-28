@@ -132,7 +132,8 @@ enum Ornament {
         }
     }
 
-    private static var fields: [CGSize: Strapwork] = [:]
+    /// Kept by width and height, since a CGSize can't be a key before iOS 18.
+    private static var fields: [[CGFloat]: Strapwork] = [:]
 
     /// The panel that opens a surah: strapwork, gold rules and a cartouche with the surah's name in Kufic letters.
     @MainActor static func panel(_ context: GraphicsContext, box: CGRect, title: InkWord, theme: Theme) {
@@ -145,8 +146,8 @@ enum Ornament {
         c.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(theme.lapis.color))
         // The stars repeat a whole number of times, two rows high, so that the frame cuts none of them anywhere but in the middle.
         let step = w / (w / (h / 2)).rounded()
-        let field = fields[inner.size] ?? Strapwork(size: inner.size, side: step / (1 + 2.squareRoot()), angle: .pi * 3 / 8, origin: CGPoint(x: 0, y: h / 2))
-        fields[inner.size] = field
+        let field = fields[[w, h]] ?? Strapwork(size: inner.size, side: step / (1 + 2.squareRoot()), angle: .pi * 3 / 8, origin: CGPoint(x: 0, y: h / 2))
+        fields[[w, h]] = field
         c.fill(Strapwork.outline(field.stars), with: .color(theme.deepLapis.color))
         c.fill(Strapwork.outline(field.squares), with: .color(theme.red.color))
         field.draw(c, band: 1.05, gap: 0.6, gold: theme.leaf.color, ground: theme.deepLapis.color)
