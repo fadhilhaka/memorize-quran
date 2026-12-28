@@ -37,27 +37,3 @@ jobs:
         run: |
           xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|BUILD" | sort -u
           exit ${PIPESTATUS[0]}
-  look:
-    runs-on: xcode-27
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        run: |
-          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[678] Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
-          echo "DEVICE=$DEVICE" >> $GITHUB_ENV
-          xcrun simctl boot $DEVICE; xcrun simctl list devices booted
-          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1; R=$?
-          grep -E 'error:|warning:|BUILD' build.log | sort -u | head -80
-          exit $R
-      - name: Pictures
-        run: |
-          mkdir -p out
-          APP=build/Build/Products/Debug-iphonesimulator/AyahLoop.app
-          xcrun simctl bootstatus $DEVICE -b > /dev/null
-          xcrun simctl install $DEVICE $APP
-          bash .github/pictures.sh
-      - name: Hand over
-        if: always()
-        run: |
-          for f in out/*; do echo "@@FILE $(basename $f)"; base64 -b 4000 -i "$f"; echo "@@END"; done
