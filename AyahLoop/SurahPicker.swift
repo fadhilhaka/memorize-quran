@@ -24,8 +24,14 @@ struct SurahPicker: View {
                     }
                     Section {
                         ForEach(search.surahs) { surah in row(surah) }
-                    } footer: {
-                        Text("Surahs play offline once they're on your iPhone. Swipe a surah to remove its recordings.").foregroundStyle(theme.soft.color)
+                        // A row and not a footer, which the system would set on its own gray.
+                        if !search.surahs.isEmpty {
+                            Text("Surahs play offline once they're on your iPhone. Swipe a surah to remove its recordings.")
+                                .font(.footnote).foregroundStyle(theme.soft.color).padding(.vertical, 8)
+                                .listRowInsets(EdgeInsets(top: 5, leading: 22, bottom: 5, trailing: 22))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     }
                     .listSectionSeparator(.hidden)
                 }
