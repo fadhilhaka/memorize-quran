@@ -1,4 +1,4 @@
-# Opens the main code and the fix after it on iOS 17, and tests the fix there and on the current system. Lives only on this checking branch.
+# Runs the tests on iOS 17. Lives only on this checking branch.
 name: Mac check
 on:
   push:
@@ -6,33 +6,21 @@ on:
 permissions:
   contents: read
 jobs:
-  new:
-    runs-on: xcode-27
-    timeout-minutes: 60
+  tests17:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: { path: kit }
-      - uses: actions/checkout@v4
-        with: { path: fix, ref: 94b956a81872a7e4c30b81db3520d26f3b7ebfd2 }
-      - name: Tests of the fix
+        with: { ref: 94b956a81872a7e4c30b81db3520d26f3b7ebfd2 }
+      - name: iOS 17
         run: |
-          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[678] Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "DEVICE=$DEVICE" >> $GITHUB_ENV
-          xcrun simctl boot $DEVICE; xcrun simctl list devices booted; cd fix; git rev-parse HEAD
-          xcodebuild test -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > ../b.log 2>&1; R=$?
-          grep -E "error:|warning:|passed|failed|Executed|BUILD" ../b.log | sort -u | head -90; exit $R
-      - name: Pictures of the fix
-        if: always()
+          xcodebuild -downloadPlatform iOS -buildVersion 17.5 2>&1 | tr '\r' '\n' | grep -v "%" | tail -2
+          D=$(xcrun simctl create old "iPhone 15 Pro" com.apple.CoreSimulator.SimRuntime.iOS-17-5); echo "DEVICE=$D" >> $GITHUB_ENV; xcrun simctl boot $D; xcrun simctl list devices booted
+      - name: Tests
         run: |
-          cd fix; python3 ../kit/.github/demo.py
-          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|BUILD' | sort -u | head
-          mkdir -p out ../kit/out; bash ../kit/.github/few.sh; mv out/* ../kit/out/
-      - name: Hand over
-        if: always()
-        run: |
-          for f in kit/out/*; do echo "@@FILE $(basename $f)"; base64 -b 4000 -i "$f"; echo "@@END"; done
-      - name: Release build of the fix
-        if: always()
-        run: |
-          cd fix; git checkout -q .; git status --short | head -3
-          xcodebuild build -project AyahLoop.xcodeproj -scheme AyahLoop -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD" | sort -u
-          exit ${PIPESTATUS[0]}
+          git rev-parse HEAD; R=0
+          xcodebuild test -project AyahLoop.xcodeproj -scheme AyahLoop -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > b.log 2>&1 || R=$?
+          echo "result $R"; grep -E "error:|warning:|passed|failed|Executed|BUILD|Restarting|crash" b.log | sort -u | cut -c1-400 | head -90; echo "--- end of the log"; tail -60 b.log | cut -c1-400
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "== $f"; head -c 3000 "$f"; }; done
+          exit $R
